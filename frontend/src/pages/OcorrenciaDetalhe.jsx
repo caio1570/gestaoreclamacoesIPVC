@@ -13,6 +13,7 @@ import { ESTADOS } from '../data/options'
 import {
   getCurrentUser,
   getOcorrenciaById,
+  getOcorrenciaPorCodigo,
   updateEstadoOcorrencia,
   addRespostaOcorrencia,
   isAdministracao
@@ -26,6 +27,9 @@ import {
   ErroPedido
 } from '../components/EstadoPedido'
 
+import ConsultaCodigo
+  from '../components/ConsultaCodigo'
+
 
 const formatarData = (data) => {
   return new Date(data).toLocaleString(
@@ -35,7 +39,8 @@ const formatarData = (data) => {
 
 
 const OcorrenciaDetalhe = () => {
-  const { id } = useParams()
+  // /ocorrencias/:id ou /acompanhar/:codigo (consulta anónima, pública)
+  const { id, codigo } = useParams()
 
   const navigate = useNavigate()
 
@@ -43,8 +48,11 @@ const OcorrenciaDetalhe = () => {
 
 
   const carregar = useCallback(
-    () => getOcorrenciaById(id),
-    [id]
+    () =>
+      codigo
+        ? getOcorrenciaPorCodigo(codigo)
+        : getOcorrenciaById(id),
+    [id, codigo]
   )
 
   const {
@@ -70,7 +78,16 @@ const OcorrenciaDetalhe = () => {
     useState('')
 
 
-  const podeGerir = isAdministracao(utilizador)
+  const administracao = isAdministracao(utilizador)
+
+  // A gestão só está disponível no acesso normal (por id).
+  const podeGerir = administracao && !codigo
+
+  const paginaInicial = !utilizador
+    ? '/login'
+    : administracao
+      ? '/admin'
+      : '/home'
 
 
   const novoEstado =
@@ -150,11 +167,7 @@ const OcorrenciaDetalhe = () => {
     <button
       className="home-button"
       onClick={() =>
-        navigate(
-          podeGerir
-            ? '/admin'
-            : '/home'
-        )
+        navigate(paginaInicial)
       }
     >
       Voltar
@@ -182,6 +195,8 @@ const OcorrenciaDetalhe = () => {
         <h1>
           Ocorrência não encontrada
         </h1>
+
+        <ConsultaCodigo />
 
         {botaoVoltar}
 
@@ -480,6 +495,9 @@ const OcorrenciaDetalhe = () => {
       )}
 
 
+      <ConsultaCodigo />
+
+
       <div className="form-buttons">
 
         <button
@@ -494,11 +512,7 @@ const OcorrenciaDetalhe = () => {
 
         <button
           onClick={() =>
-            navigate(
-              podeGerir
-                ? '/admin'
-                : '/home'
-            )
+            navigate(paginaInicial)
           }
         >
           Página inicial

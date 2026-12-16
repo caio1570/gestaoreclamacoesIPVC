@@ -28,12 +28,9 @@ import AdminOcorrencias
 import ProtectedRoute
   from './components/ProtectedRoute'
 
-
-const rolesAdministracao = [
-  'Administrador',
-  'Direção',
-  'Presidência'
-]
+import {
+  ROLES_ADMINISTRACAO as rolesAdministracao
+} from './utils/storage'
 
 
 function App() {
@@ -104,6 +101,13 @@ function App() {
 
             </ProtectedRoute>
           }
+        />
+
+
+        {/* Consulta pública de ocorrência anónima */}
+        <Route
+          path="/acompanhar/:codigo"
+          element={<OcorrenciaDetalhe />}
         />
 
 
