@@ -816,3 +816,9 @@ button {
     position: absolute;
 
   }
+
+/* ESTADOS DE PEDIDO */
+
+.empty-card .erro-form {
+  color: #dc2626;
+}

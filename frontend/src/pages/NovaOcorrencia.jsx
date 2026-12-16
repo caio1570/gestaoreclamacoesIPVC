@@ -9,15 +9,12 @@ import {
 } from '../data/options'
 
 import {
-  addOcorrencia,
-  getCurrentUser
+  addOcorrencia
 } from '../utils/storage'
 
 
 const NovaOcorrencia = () => {
   const navigate = useNavigate()
-
-  const utilizador = getCurrentUser()
 
 
   const [titulo, setTitulo] = useState('')
@@ -29,42 +26,50 @@ const NovaOcorrencia = () => {
   const [anonima, setAnonima] = useState(false)
   const [imagem, setImagem] = useState(null)
 
+  const [aSubmeter, setASubmeter] = useState(false)
+  const [erro, setErro] = useState('')
 
-  const handleSubmit = (e) => {
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
-
-    const novaOcorrencia = addOcorrencia({
-      titulo,
-      descricao,
-      tipo,
-      categoria,
-      prioridade,
-      escola,
-      anonima,
-
-      imagemNome:
-        imagem ? imagem.name : null,
-
-      emailUtilizador:
-        utilizador?.email
-    })
+    setErro('')
+    setASubmeter(true)
 
 
-    if (
-      novaOcorrencia.codigoAcompanhamento
-    ) {
-      alert(
-        'Ocorrência submetida de forma anónima.\n\n' +
-        'Código de acompanhamento: ' +
+    try {
+      const novaOcorrencia = await addOcorrencia({
+        titulo,
+        descricao,
+        tipo,
+        categoria,
+        prioridade,
+        escola,
+        anonima,
+
+        imagemNome:
+          imagem ? imagem.name : null
+      })
+
+
+      if (
         novaOcorrencia.codigoAcompanhamento
+      ) {
+        alert(
+          'Ocorrência submetida de forma anónima.\n\n' +
+          'Código de acompanhamento: ' +
+          novaOcorrencia.codigoAcompanhamento
+        )
+      }
+
+
+      navigate(
+        `/ocorrencias/${novaOcorrencia.id}`
       )
+    } catch (erroSubmissao) {
+      setErro(erroSubmissao.message)
+      setASubmeter(false)
     }
-
-
-    navigate(
-      `/ocorrencias/${novaOcorrencia.id}`
-    )
   }
 
 
@@ -239,6 +244,16 @@ const NovaOcorrencia = () => {
         />
 
 
+        {erro && (
+          <p
+            className="erro-form"
+            role="alert"
+          >
+            {erro}
+          </p>
+        )}
+
+
         <div className="form-buttons">
 
           <button
@@ -252,8 +267,13 @@ const NovaOcorrencia = () => {
           </button>
 
 
-          <button type="submit">
-            Submeter ocorrência
+          <button
+            type="submit"
+            disabled={aSubmeter}
+          >
+            {aSubmeter
+              ? 'A submeter...'
+              : 'Submeter ocorrência'}
           </button>
 
         </div>

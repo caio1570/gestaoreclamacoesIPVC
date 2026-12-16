@@ -1,5 +1,5 @@
 import {
-  useEffect,
+  useCallback,
   useState
 } from 'react'
 
@@ -14,8 +14,24 @@ import {
   getCurrentUser,
   getOcorrenciaById,
   updateEstadoOcorrencia,
-  addRespostaOcorrencia
+  addRespostaOcorrencia,
+  isAdministracao
 } from '../utils/storage'
+
+import useCarregarDados
+  from '../hooks/useCarregarDados'
+
+import {
+  Carregamento,
+  ErroPedido
+} from '../components/EstadoPedido'
+
+
+const formatarData = (data) => {
+  return new Date(data).toLocaleString(
+    'pt-PT'
+  )
+}
 
 
 const OcorrenciaDetalhe = () => {
@@ -26,77 +42,140 @@ const OcorrenciaDetalhe = () => {
   const utilizador = getCurrentUser()
 
 
-  const [ocorrencia, setOcorrencia] =
-    useState(null)
+  const carregar = useCallback(
+    () => getOcorrenciaById(id),
+    [id]
+  )
 
-  const [novoEstado, setNovoEstado] =
-    useState('')
+  const {
+    dados: ocorrencia,
+    setDados: setOcorrencia,
+    aCarregar,
+    erro,
+    recarregar
+  } = useCarregarDados(carregar)
+
+
+  // Estado escolhido no select, associado à ocorrência a que pertence.
+  const [escolhaEstado, setEscolhaEstado] =
+    useState(null)
 
   const [resposta, setResposta] =
     useState('')
 
+  const [aGuardar, setAGuardar] =
+    useState(false)
 
-  const podeGerir = [
-    'Administrador',
-    'Direção',
-    'Presidência'
-  ].includes(utilizador?.tipo)
+  const [erroAcao, setErroAcao] =
+    useState('')
 
 
-  const carregarOcorrencia = () => {
-    const dados = getOcorrenciaById(id)
+  const podeGerir = isAdministracao(utilizador)
 
-    setOcorrencia(dados || null)
 
-    if (dados) {
-      setNovoEstado(dados.estado)
+  const novoEstado =
+    escolhaEstado &&
+    escolhaEstado.id === ocorrencia?.id
+      ? escolhaEstado.valor
+      : ocorrencia?.estado ?? ''
+
+  const setNovoEstado = (valor) => {
+    setEscolhaEstado({
+      id: ocorrencia.id,
+      valor
+    })
+  }
+
+
+  // Usa a ocorrência devolvida pela API; se não vier, volta a pedir.
+  const aplicarAtualizacao = (atualizada) => {
+    if (atualizada?.id) {
+      setOcorrencia(atualizada)
+    } else {
+      recarregar()
     }
   }
 
 
-  useEffect(() => {
-    carregarOcorrencia()
-  }, [id])
+  const alterarEstado = async () => {
+    setErroAcao('')
+    setAGuardar(true)
 
+    try {
+      const atualizada =
+        await updateEstadoOcorrencia(
+          ocorrencia.id,
+          novoEstado
+        )
 
-  const formatarData = (data) => {
-    return new Date(data).toLocaleString(
-      'pt-PT'
-    )
+      setEscolhaEstado(null)
+
+      aplicarAtualizacao(atualizada)
+    } catch (erroPedido) {
+      setErroAcao(erroPedido.message)
+    } finally {
+      setAGuardar(false)
+    }
   }
 
 
-  const alterarEstado = () => {
-    updateEstadoOcorrencia(
-      id,
-      novoEstado,
-      utilizador.nome
-    )
-
-    carregarOcorrencia()
-  }
-
-
-  const enviarResposta = () => {
+  const enviarResposta = async () => {
     if (!resposta.trim()) {
       return
     }
 
 
-    addRespostaOcorrencia(
-      id,
-      resposta.trim(),
-      utilizador.nome
-    )
+    setErroAcao('')
+    setAGuardar(true)
 
+    try {
+      const atualizada =
+        await addRespostaOcorrencia(
+          ocorrencia.id,
+          resposta.trim()
+        )
 
-    setResposta('')
+      setResposta('')
 
-    carregarOcorrencia()
+      aplicarAtualizacao(atualizada)
+    } catch (erroPedido) {
+      setErroAcao(erroPedido.message)
+    } finally {
+      setAGuardar(false)
+    }
   }
 
 
-  if (!ocorrencia) {
+  const botaoVoltar = (
+    <button
+      className="home-button"
+      onClick={() =>
+        navigate(
+          podeGerir
+            ? '/admin'
+            : '/home'
+        )
+      }
+    >
+      Voltar
+    </button>
+  )
+
+
+  if (aCarregar && !ocorrencia) {
+    return (
+      <div className="detalhe-page">
+
+        <h1>Detalhes da Ocorrência</h1>
+
+        <Carregamento texto="A carregar ocorrência..." />
+
+      </div>
+    )
+  }
+
+
+  if (erro?.status === 404) {
     return (
       <div className="detalhe-page">
 
@@ -104,18 +183,34 @@ const OcorrenciaDetalhe = () => {
           Ocorrência não encontrada
         </h1>
 
-        <button
-          className="home-button"
-          onClick={() =>
-            navigate('/home')
-          }
-        >
-          Voltar
-        </button>
+        {botaoVoltar}
 
       </div>
     )
   }
+
+
+  if (erro || !ocorrencia) {
+    return (
+      <div className="detalhe-page">
+
+        <h1>Detalhes da Ocorrência</h1>
+
+        <ErroPedido
+          erro={erro}
+          onTentarNovamente={recarregar}
+          tituloNaoEncontrado="Ocorrência não encontrada"
+        />
+
+        {botaoVoltar}
+
+      </div>
+    )
+  }
+
+
+  const respostas = ocorrencia.respostas ?? []
+  const historico = ocorrencia.historico ?? []
 
 
   return (
@@ -229,7 +324,7 @@ const OcorrenciaDetalhe = () => {
         <h2>Respostas</h2>
 
 
-        {ocorrencia.respostas.length === 0 ? (
+        {respostas.length === 0 ? (
 
           <p>
             Ainda não existem respostas.
@@ -237,25 +332,25 @@ const OcorrenciaDetalhe = () => {
 
         ) : (
 
-          ocorrencia.respostas.map(
-            (resposta) => (
+          respostas.map(
+            (item, index) => (
 
               <div
                 className="resposta-item"
-                key={resposta.id}
+                key={item.id ?? index}
               >
 
                 <strong>
-                  {resposta.utilizador}
+                  {item.utilizador}
                 </strong>
 
                 <p>
-                  {resposta.texto}
+                  {item.texto}
                 </p>
 
                 <small>
                   {formatarData(
-                    resposta.data
+                    item.data
                   )}
                 </small>
 
@@ -274,7 +369,7 @@ const OcorrenciaDetalhe = () => {
         <h2>Histórico de estados</h2>
 
 
-        {ocorrencia.historico.map(
+        {historico.map(
           (item, index) => (
 
             <div
@@ -322,6 +417,7 @@ const OcorrenciaDetalhe = () => {
                 e.target.value
               )
             }
+            disabled={aGuardar}
           >
 
             {ESTADOS.map((estado) => (
@@ -340,6 +436,7 @@ const OcorrenciaDetalhe = () => {
 
           <button
             onClick={alterarEstado}
+            disabled={aGuardar}
           >
             Atualizar estado
           </button>
@@ -355,14 +452,28 @@ const OcorrenciaDetalhe = () => {
             onChange={(e) =>
               setResposta(e.target.value)
             }
+            disabled={aGuardar}
           />
 
 
           <button
             onClick={enviarResposta}
+            disabled={aGuardar}
           >
-            Enviar resposta
+            {aGuardar
+              ? 'A guardar...'
+              : 'Enviar resposta'}
           </button>
+
+
+          {erroAcao && (
+            <p
+              className="erro-form"
+              role="alert"
+            >
+              {erroAcao}
+            </p>
+          )}
 
         </div>
 

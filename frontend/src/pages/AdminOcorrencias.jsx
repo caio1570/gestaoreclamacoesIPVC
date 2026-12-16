@@ -4,31 +4,56 @@ import {
   getOcorrencias
 } from '../utils/storage'
 
+import useCarregarDados
+  from '../hooks/useCarregarDados'
+
+import {
+  Carregamento,
+  ErroPedido
+} from '../components/EstadoPedido'
+
 
 const AdminOcorrencias = () => {
   const navigate = useNavigate()
 
-  const ocorrencias = getOcorrencias()
+
+  const {
+    dados: ocorrencias,
+    aCarregar,
+    erro,
+    recarregar
+  } = useCarregarDados(getOcorrencias)
 
 
-  return (
-    <div className="minhas-ocorrencias">
+  const renderConteudo = () => {
+    if (aCarregar) {
+      return (
+        <Carregamento texto="A carregar ocorrências..." />
+      )
+    }
 
-      <h1>
-        Gestão de Ocorrências
-      </h1>
+    if (erro) {
+      return (
+        <ErroPedido
+          erro={erro}
+          onTentarNovamente={recarregar}
+        />
+      )
+    }
 
+    if (ocorrencias.length === 0) {
+      return (
+        <div className="empty-card">
 
-      <button
-        className="voltar-button"
-        onClick={() =>
-          navigate('/admin')
-        }
-      >
-        Voltar
-      </button>
+          <h3>
+            Ainda não existem ocorrências
+          </h3>
 
+        </div>
+      )
+    }
 
+    return (
       <div className="lista-ocorrencias">
 
         {ocorrencias.map(
@@ -103,6 +128,29 @@ const AdminOcorrencias = () => {
         )}
 
       </div>
+    )
+  }
+
+
+  return (
+    <div className="minhas-ocorrencias">
+
+      <h1>
+        Gestão de Ocorrências
+      </h1>
+
+
+      <button
+        className="voltar-button"
+        onClick={() =>
+          navigate('/admin')
+        }
+      >
+        Voltar
+      </button>
+
+
+      {renderConteudo()}
 
     </div>
   )
