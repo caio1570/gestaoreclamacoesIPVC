@@ -10,10 +10,12 @@ import {
 
 import { verificarToken } from '../midleware/auth.middleware.js';
 import { verificarPermissao } from '../midleware/verificarPermissao.js';
+import upload from '../midleware/upload.middleware.js';
+import { validarImagem } from '../midleware/validarImagem.js';
 
 const router = express.Router();
 
-router.post('/', verificarToken, criarReclamacao);
+router.post('/', verificarToken, upload.single('imagem'), validarImagem, criarReclamacao);
 
 router.get('/', verificarToken, listarReclamacoes);
 

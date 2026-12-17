@@ -1,10 +1,40 @@
 import Reclamacao from '../models/Reclamacao.js';
-
+import { randomBytes } from 'node:crypto';
+import fs from 'node:fs/promises';
 
 const gerarCodigoAcompanhamento = () => {
-    return 'AN-' + Date.now().toString(36).toUpperCase();
+    return 'AN-' + randomBytes(12).toString('hex').toUpperCase();
 };
 
+const tiposResponsaveis = [
+    'Administrador',
+    'Direção',
+    'Presidência'
+];
+
+const isResponsavel = (utilizador) => {
+    return tiposResponsaveis.includes(utilizador.tipo);
+};
+
+const formatarReclamacao = (reclamacao) => {
+    const dados = reclamacao.toObject();
+
+    if (dados.anonima) {
+        delete dados.autor;
+    }
+
+    return dados;
+};
+
+const eliminarImagem = async (ficheiro) => {
+    if (ficheiro) {
+        try {
+            await fs.unlink(ficheiro.path);
+        } catch (erro) {
+            console.error('Erro ao eliminar imagem:', erro);
+        }
+    }
+};
 
 export const criarReclamacao = async (req, res) => {
     try {
@@ -14,19 +44,30 @@ export const criarReclamacao = async (req, res) => {
             categoria,
             prioridade,
             escola,
-            anonima,
-            imagemNome
+            anonima = false
         } = req.body;
 
         if (!titulo || !descricao || !categoria || !escola) {
+            await eliminarImagem(req.file);
+
             return res.status(400).json({
                 mensagem: 'Preencha todos os campos obrigatórios.'
             });
         }
 
+        if (![true, false, 'true', 'false'].includes(anonima)) {
+            await eliminarImagem(req.file);
+
+            return res.status(400).json({
+                mensagem: 'O campo anonima deve ser verdadeiro ou falso.'
+            });
+        }
+
+        const anonimaConvertida = anonima === true || anonima === 'true';
+
         const data = new Date();
 
-        const codigo = anonima
+        const codigo = anonimaConvertida
             ? gerarCodigoAcompanhamento()
             : null;
 
@@ -36,8 +77,8 @@ export const criarReclamacao = async (req, res) => {
             categoria,
             prioridade,
             escola,
-            anonima: Boolean(anonima),
-            imagemNome: imagemNome || null,
+            anonima: anonimaConvertida,
+            imagemNome: req.file ? req.file.filename : null,
             autor: req.utilizador._id,
             codigoAcompanhamento: codigo,
             estado: 'Submetida',
@@ -49,18 +90,22 @@ export const criarReclamacao = async (req, res) => {
             }]
         });
 
-        const dados = reclamacao.toObject();
-
-        delete dados.autor;
-
         return res.status(201).json({
             mensagem: 'Reclamação submetida com sucesso!',
-            reclamacao: dados,
+            reclamacao: formatarReclamacao(reclamacao),
             codigoAcompanhamento: codigo
         });
 
     } catch (erro) {
+        await eliminarImagem(req.file);
+
         console.error(erro);
+
+        if (erro.name === 'ValidationError') {
+            return res.status(400).json({
+                mensagem: 'Dados da reclamação inválidos.'
+            });
+        }
 
         return res.status(500).json({
             mensagem: 'Erro ao criar reclamação.'
@@ -68,23 +113,17 @@ export const criarReclamacao = async (req, res) => {
     }
 };
 
-
 export const listarReclamacoes = async (req, res) => {
     try {
-        const reclamacoes = await Reclamacao.find({
-            autor: req.utilizador._id
-        }).sort({ createdAt: -1 });
+        const filtro = isResponsavel(req.utilizador)
+            ? {}
+            : { autor: req.utilizador._id };
+
+        const reclamacoes = await Reclamacao.find(filtro)
+            .sort({ createdAt: -1 });
 
         return res.status(200).json({
-            reclamacoes: reclamacoes.map(r => {
-                const dados = r.toObject();
-
-                if (dados.anonima) {
-                    delete dados.autor;
-                }
-
-                return dados;
-            })
+            reclamacoes: reclamacoes.map(formatarReclamacao)
         });
 
     } catch (erro) {
@@ -96,13 +135,17 @@ export const listarReclamacoes = async (req, res) => {
     }
 };
 
-
 export const obterReclamacao = async (req, res) => {
     try {
-        const reclamacao = await Reclamacao.findOne({
-            _id: req.params.id,
-            autor: req.utilizador._id
-        });
+        const filtro = {
+            _id: req.params.id
+        };
+
+        if (!isResponsavel(req.utilizador)) {
+            filtro.autor = req.utilizador._id;
+        }
+
+        const reclamacao = await Reclamacao.findOne(filtro);
 
         if (!reclamacao) {
             return res.status(404).json({
@@ -110,14 +153,8 @@ export const obterReclamacao = async (req, res) => {
             });
         }
 
-        const dados = reclamacao.toObject();
-
-        if (dados.anonima) {
-            delete dados.autor;
-        }
-
         return res.status(200).json({
-            reclamacao: dados
+            reclamacao: formatarReclamacao(reclamacao)
         });
 
     } catch (erro) {
@@ -133,9 +170,14 @@ export const obterReclamacao = async (req, res) => {
     }
 };
 
-
 export const atualizarEstadoReclamacao = async (req, res) => {
     try {
+        if (!isResponsavel(req.utilizador)) {
+            return res.status(403).json({
+                mensagem: 'Não tem permissões para realizar esta operação.'
+            });
+        }
+
         const { estado } = req.body;
 
         const estadosPermitidos = [
@@ -171,11 +213,17 @@ export const atualizarEstadoReclamacao = async (req, res) => {
 
         return res.status(200).json({
             mensagem: 'Estado atualizado com sucesso!',
-            reclamacao
+            reclamacao: formatarReclamacao(reclamacao)
         });
 
     } catch (erro) {
         console.error(erro);
+
+        if (erro.name === 'CastError') {
+            return res.status(400).json({
+                mensagem: 'ID de reclamação inválido.'
+            });
+        }
 
         return res.status(500).json({
             mensagem: 'Erro ao atualizar estado.'
@@ -185,9 +233,15 @@ export const atualizarEstadoReclamacao = async (req, res) => {
 
 export const adicionarRespostaReclamacao = async (req, res) => {
     try {
+        if (!isResponsavel(req.utilizador)) {
+            return res.status(403).json({
+                mensagem: 'Não tem permissões para realizar esta operação.'
+            });
+        }
+
         const { texto } = req.body;
 
-        if (!texto || !texto.trim()) {
+        if (typeof texto !== 'string' || !texto.trim()) {
             return res.status(400).json({
                 mensagem: 'A resposta não pode estar vazia.'
             });
@@ -211,11 +265,17 @@ export const adicionarRespostaReclamacao = async (req, res) => {
 
         return res.status(201).json({
             mensagem: 'Resposta adicionada com sucesso!',
-            reclamacao
+            reclamacao: formatarReclamacao(reclamacao)
         });
 
     } catch (erro) {
         console.error(erro);
+
+        if (erro.name === 'CastError') {
+            return res.status(400).json({
+                mensagem: 'ID de reclamação inválido.'
+            });
+        }
 
         return res.status(500).json({
             mensagem: 'Erro ao adicionar resposta.'

@@ -1,10 +1,40 @@
 import Sugestao from '../models/Sugestao.js';
+import { randomBytes } from 'node:crypto';
+import fs from 'node:fs/promises';
 
-// Gerar código de acompanhamento
 const gerarCodigoAcompanhamento = () => {
-    return 'AN-' + Date.now().toString(36).toUpperCase();
+    return 'AN-' + randomBytes(12).toString('hex').toUpperCase();
 };
 
+const tiposResponsaveis = [
+    'Administrador',
+    'Direção',
+    'Presidência'
+];
+
+const isResponsavel = (utilizador) => {
+    return tiposResponsaveis.includes(utilizador.tipo);
+};
+
+const formatarSugestao = (sugestao) => {
+    const dados = sugestao.toObject();
+
+    if (dados.anonima) {
+        delete dados.autor;
+    }
+
+    return dados;
+};
+
+const eliminarImagem = async (ficheiro) => {
+    if (ficheiro) {
+        try {
+            await fs.unlink(ficheiro.path);
+        } catch (erro) {
+            console.error('Erro ao eliminar imagem:', erro);
+        }
+    }
+};
 
 export const criarSugestao = async (req, res) => {
     try {
@@ -14,19 +44,30 @@ export const criarSugestao = async (req, res) => {
             categoria,
             prioridade,
             escola,
-            anonima,
-            imagemNome
+            anonima = false
         } = req.body;
 
         if (!titulo || !descricao || !categoria || !escola) {
+            await eliminarImagem(req.file);
+
             return res.status(400).json({
                 mensagem: 'Preencha todos os campos obrigatórios.'
             });
         }
 
+        if (![true, false, 'true', 'false'].includes(anonima)) {
+            await eliminarImagem(req.file);
+
+            return res.status(400).json({
+                mensagem: 'O campo anonima deve ser verdadeiro ou falso.'
+            });
+        }
+
+        const anonimaConvertida = anonima === true || anonima === 'true';
+
         const data = new Date();
 
-        const codigo = anonima
+        const codigo = anonimaConvertida
             ? gerarCodigoAcompanhamento()
             : null;
 
@@ -36,8 +77,8 @@ export const criarSugestao = async (req, res) => {
             categoria,
             prioridade,
             escola,
-            anonima: Boolean(anonima),
-            imagemNome: imagemNome || null,
+            anonima: anonimaConvertida,
+            imagemNome: req.file ? req.file.filename : null,
             autor: req.utilizador._id,
             codigoAcompanhamento: codigo,
             estado: 'Submetida',
@@ -51,15 +92,20 @@ export const criarSugestao = async (req, res) => {
 
         return res.status(201).json({
             mensagem: 'Sugestão submetida com sucesso!',
-            sugestao: {
-                ...sugestao.toObject(),
-                autor: undefined
-            },
+            sugestao: formatarSugestao(sugestao),
             codigoAcompanhamento: codigo
         });
 
     } catch (erro) {
+        await eliminarImagem(req.file);
+
         console.error(erro);
+
+        if (erro.name === 'ValidationError') {
+            return res.status(400).json({
+                mensagem: 'Dados da sugestão inválidos.'
+            });
+        }
 
         return res.status(500).json({
             mensagem: 'Erro ao criar sugestão.'
@@ -67,23 +113,17 @@ export const criarSugestao = async (req, res) => {
     }
 };
 
-
 export const listarSugestoes = async (req, res) => {
     try {
-        const sugestoes = await Sugestao.find({
-            autor: req.utilizador._id
-        }).sort({ createdAt: -1 });
+        const filtro = isResponsavel(req.utilizador)
+            ? {}
+            : { autor: req.utilizador._id };
+
+        const sugestoes = await Sugestao.find(filtro)
+            .sort({ createdAt: -1 });
 
         return res.status(200).json({
-            sugestoes: sugestoes.map(s => {
-                const dados = s.toObject();
-
-                if (dados.anonima) {
-                    delete dados.autor;
-                }
-
-                return dados;
-            })
+            sugestoes: sugestoes.map(formatarSugestao)
         });
 
     } catch (erro) {
@@ -95,13 +135,17 @@ export const listarSugestoes = async (req, res) => {
     }
 };
 
-
 export const obterSugestao = async (req, res) => {
     try {
-        const sugestao = await Sugestao.findOne({
-            _id: req.params.id,
-            autor: req.utilizador._id
-        });
+        const filtro = {
+            _id: req.params.id
+        };
+
+        if (!isResponsavel(req.utilizador)) {
+            filtro.autor = req.utilizador._id;
+        }
+
+        const sugestao = await Sugestao.findOne(filtro);
 
         if (!sugestao) {
             return res.status(404).json({
@@ -109,13 +153,9 @@ export const obterSugestao = async (req, res) => {
             });
         }
 
-        const dados = sugestao.toObject();
-
-        if (dados.anonima) {
-            delete dados.autor;
-        }
-
-        return res.status(200).json({ sugestao: dados });
+        return res.status(200).json({
+            sugestao: formatarSugestao(sugestao)
+        });
 
     } catch (erro) {
         if (erro.name === 'CastError') {
@@ -130,9 +170,14 @@ export const obterSugestao = async (req, res) => {
     }
 };
 
-
 export const atualizarEstadoSugestao = async (req, res) => {
     try {
+        if (!isResponsavel(req.utilizador)) {
+            return res.status(403).json({
+                mensagem: 'Não tem permissões para realizar esta operação.'
+            });
+        }
+
         const { estado } = req.body;
 
         const estadosPermitidos = [
@@ -168,22 +213,35 @@ export const atualizarEstadoSugestao = async (req, res) => {
 
         return res.status(200).json({
             mensagem: 'Estado atualizado com sucesso!',
-            sugestao
+            sugestao: formatarSugestao(sugestao)
         });
 
     } catch (erro) {
+        console.error(erro);
+
+        if (erro.name === 'CastError') {
+            return res.status(400).json({
+                mensagem: 'ID de sugestão inválido.'
+            });
+        }
+
         return res.status(500).json({
             mensagem: 'Erro ao atualizar estado.'
         });
     }
 };
 
-
 export const adicionarRespostaSugestao = async (req, res) => {
     try {
+        if (!isResponsavel(req.utilizador)) {
+            return res.status(403).json({
+                mensagem: 'Não tem permissões para realizar esta operação.'
+            });
+        }
+
         const { texto } = req.body;
 
-        if (!texto || !texto.trim()) {
+        if (typeof texto !== 'string' || !texto.trim()) {
             return res.status(400).json({
                 mensagem: 'A resposta não pode estar vazia.'
             });
@@ -207,10 +265,18 @@ export const adicionarRespostaSugestao = async (req, res) => {
 
         return res.status(201).json({
             mensagem: 'Resposta adicionada com sucesso!',
-            sugestao
+            sugestao: formatarSugestao(sugestao)
         });
 
     } catch (erro) {
+        console.error(erro);
+
+        if (erro.name === 'CastError') {
+            return res.status(400).json({
+                mensagem: 'ID de sugestão inválido.'
+            });
+        }
+
         return res.status(500).json({
             mensagem: 'Erro ao adicionar resposta.'
         });
