@@ -1,13 +1,21 @@
 import { Navigate } from 'react-router-dom'
-import { getCurrentUser } from '../utils/storage'
+
+import {
+  clearCurrentUser,
+  getCurrentUser,
+  getToken
+} from '../utils/storage'
 
 const ProtectedRoute = ({
   children,
   allowedRoles
 }) => {
+  const token = getToken()
   const utilizador = getCurrentUser()
 
-  if (!utilizador) {
+  if (!token || !utilizador) {
+    clearCurrentUser()
+
     return <Navigate to="/login" replace />
   }
 

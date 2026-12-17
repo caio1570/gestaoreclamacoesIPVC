@@ -9,6 +9,8 @@ import {
 
 import { Bar } from 'react-chartjs-2'
 
+import { ESTADOS } from '../data/options'
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -17,30 +19,36 @@ ChartJS.register(
   Legend,
 )
 
-const GraficoEstados = () => {
+// contagens: { 'Submetida': 3, 'Em análise': 1, ... }
+const GraficoEstados = ({ contagens = {} }) => {
 
   const data = {
-    labels: [
-      'Submetida',
-      'Em análise',
-      'Em tratamento',
-      'Resolvida',
-      'Encerrada'
-    ],
+    labels: ESTADOS,
 
     datasets: [
       {
         label: 'Ocorrências',
-        data: [67,69, 44, 29, 12]
+        data: ESTADOS.map(
+          (estado) => contagens[estado] ?? 0
+        )
       }
     ]
+  }
+
+  const options = {
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { precision: 0 }
+      }
+    }
   }
 
   return (
     <div>
       <h3>Ocorrências por estado</h3>
 
-      <Bar data={data} />
+      <Bar data={data} options={options} />
     </div>
   )
 }

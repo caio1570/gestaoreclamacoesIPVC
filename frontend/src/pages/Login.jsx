@@ -4,8 +4,8 @@ import image from '../assets/logo-ipvc.png'
 
 
 import {
-  setCurrentUser,
-  initializeMockData
+  login,
+  isAdministracao
 } from '../utils/storage'
 
 
@@ -15,20 +15,10 @@ const Login = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [erro, setErro] = useState('')
+  const [aCarregar, setACarregar] = useState(false)
 
 
-  const criarNome = (email) => {
-    const nomeEmail = email.split('@')[0]
-
-    return nomeEmail
-      .replace('.', ' ')
-      .replace(/\b\w/g, (letra) =>
-        letra.toUpperCase()
-      )
-  }
-
-
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault()
 
     const emailNormalizado =
@@ -51,48 +41,24 @@ const Login = () => {
     }
 
 
-    let tipo = 'Utilizador'
+    setErro('')
+    setACarregar(true)
 
 
-    if (emailNormalizado.startsWith('admin@')) {
-      tipo = 'Administrador'
-    }
-
-    else if (
-      emailNormalizado.startsWith('direcao@')
-    ) {
-      tipo = 'Direção'
-    }
-
-    else if (
-      emailNormalizado.startsWith(
-        'presidencia@'
+    try {
+      const utilizador = await login(
+        emailNormalizado,
+        password
       )
-    ) {
-      tipo = 'Presidência'
-    }
 
-
-    const utilizador = {
-      nome: criarNome(emailNormalizado),
-      email: emailNormalizado,
-      tipo
-    }
-
-
-    setCurrentUser(utilizador)
-
-
-    if (tipo === 'Utilizador') {
-      initializeMockData(emailNormalizado)
-
-      navigate('/home')
-    }
-
-    else {
-      initializeMockData('aluno@ipvc.pt')
-
-      navigate('/admin')
+      navigate(
+        isAdministracao(utilizador)
+          ? '/admin'
+          : '/home'
+      )
+    } catch (erroLogin) {
+      setErro(erroLogin.message)
+      setACarregar(false)
     }
   }
 
@@ -103,7 +69,7 @@ const Login = () => {
       <h1 className="titulo">
         UniPVC Reclamações e Sugestões
       </h1>
-          
+
 
 
 
@@ -157,15 +123,18 @@ const Login = () => {
           <button
             className="botaologin"
             type="submit"
+            disabled={aCarregar}
           >
-            Iniciar sessão
+            {aCarregar
+              ? 'A iniciar sessão...'
+              : 'Iniciar sessão'}
           </button>
 
         </form>
 
       </div>
-<img src={image} 
-  alt="Logo UniPVC" 
+<img src={image}
+  alt="Logo UniPVC"
   className="login-logo"
 
 />
