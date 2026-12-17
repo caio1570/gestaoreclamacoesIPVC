@@ -1,7 +1,7 @@
-
 import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema({
+
     nome: {
         type: String,
         required: true
@@ -18,7 +18,15 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
+    },
+
+    tipo: {
+        type: String,
+        enum: ['Aluno', 'Administrador', 'Direção', 'Presidência'],
+        default: 'Aluno',
+        required: true
     }
+
 });
 
 const User = mongoose.model('User', userSchema);
