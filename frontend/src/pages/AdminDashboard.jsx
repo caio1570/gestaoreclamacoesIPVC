@@ -8,35 +8,54 @@ import {
   getOcorrencias
 } from '../utils/storage'
 
+import useCarregarDados
+  from '../hooks/useCarregarDados'
+
+import {
+  Carregamento,
+  ErroPedido
+} from '../components/EstadoPedido'
+
+
+const contarPorEstado = (ocorrencias) =>
+  ocorrencias.reduce((contagens, o) => {
+    contagens[o.estado] =
+      (contagens[o.estado] ?? 0) + 1
+
+    return contagens
+  }, {})
+
 
 const AdminDashboard = () => {
   const navigate = useNavigate()
 
   const utilizador = getCurrentUser()
 
-  const ocorrencias = getOcorrencias()
+
+  const {
+    dados,
+    aCarregar,
+    erro,
+    recarregar
+  } = useCarregarDados(getOcorrencias)
+
+  const ocorrencias = dados ?? []
+
+  const contagens = contarPorEstado(ocorrencias)
 
 
   const submetidas =
-    ocorrencias.filter(
-      (o) => o.estado === 'Submetida'
-    ).length
+    contagens['Submetida'] ?? 0
 
 
   const emTratamento =
-    ocorrencias.filter(
-      (o) =>
-        o.estado === 'Em análise' ||
-        o.estado === 'Em tratamento'
-    ).length
+    (contagens['Em análise'] ?? 0) +
+    (contagens['Em tratamento'] ?? 0)
 
 
   const resolvidas =
-    ocorrencias.filter(
-      (o) =>
-        o.estado === 'Resolvida' ||
-        o.estado === 'Encerrada'
-    ).length
+    (contagens['Resolvida'] ?? 0) +
+    (contagens['Encerrada'] ?? 0)
 
 
   const logout = () => {
@@ -46,48 +65,24 @@ const AdminDashboard = () => {
   }
 
 
-  return (
-    <div className="admin-page">
+  const renderEstatisticas = () => {
+    if (aCarregar) {
+      return (
+        <Carregamento texto="A carregar estatísticas..." />
+      )
+    }
 
-      <header className="home-header">
-<title>Dashboard</title>
-        <span>
-          Painel de Administração
-        </span>
-        <GraficoEstados/>
+    if (erro) {
+      return (
+        <ErroPedido
+          erro={erro}
+          onTentarNovamente={recarregar}
+        />
+      )
+    }
 
-        <div className="header-actions">
-
-          <span className="header-user">
-            {utilizador?.nome}
-          </span>
-
-          <button
-            className="logout-button"
-            onClick={logout}
-          >
-            Terminar sessão
-          </button>
-
-        </div>
-
-      </header>
-
-
-      <main className="admin-content">
-
-        <h1>
-          Bem-vindo, {utilizador?.nome}
-        </h1>
-
-        <p>
-          Tipo de utilizador:{' '}
-          <strong>
-            {utilizador?.tipo}
-          </strong>
-        </p>
-
-
+    return (
+      <>
         <div className="admin-stats">
 
           <div className="admin-stat-card">
@@ -142,6 +137,56 @@ const AdminDashboard = () => {
           </div>
 
         </div>
+
+
+        <GraficoEstados contagens={contagens} />
+      </>
+    )
+  }
+
+
+  return (
+    <div className="admin-page">
+
+      <header className="home-header">
+<title>Dashboard</title>
+        <span>
+          Painel de Administração
+        </span>
+
+        <div className="header-actions">
+
+          <span className="header-user">
+            {utilizador?.nome}
+          </span>
+
+          <button
+            className="logout-button"
+            onClick={logout}
+          >
+            Terminar sessão
+          </button>
+
+        </div>
+
+      </header>
+
+
+      <main className="admin-content">
+
+        <h1>
+          Bem-vindo, {utilizador?.nome}
+        </h1>
+
+        <p>
+          Tipo de utilizador:{' '}
+          <strong>
+            {utilizador?.tipo}
+          </strong>
+        </p>
+
+
+        {renderEstatisticas()}
 
 
         <div className="admin-options">

@@ -1,21 +1,130 @@
 import { useNavigate } from 'react-router-dom'
 
 import {
-  getCurrentUser,
   getOcorrenciasDoUtilizador
 } from '../utils/storage'
+
+import useCarregarDados
+  from '../hooks/useCarregarDados'
+
+import {
+  Carregamento,
+  ErroPedido
+} from '../components/EstadoPedido'
 
 
 const MinhasOcorrencias = () => {
   const navigate = useNavigate()
 
-  const utilizador = getCurrentUser()
+
+  const {
+    dados: ocorrencias,
+    aCarregar,
+    erro,
+    recarregar
+  } = useCarregarDados(
+    getOcorrenciasDoUtilizador
+  )
 
 
-  const ocorrencias =
-    getOcorrenciasDoUtilizador(
-      utilizador?.email
+  const renderConteudo = () => {
+    if (aCarregar) {
+      return (
+        <Carregamento texto="A carregar ocorrências..." />
+      )
+    }
+
+    if (erro) {
+      return (
+        <ErroPedido
+          erro={erro}
+          onTentarNovamente={recarregar}
+        />
+      )
+    }
+
+    if (ocorrencias.length === 0) {
+      return (
+        <div className="empty-card">
+
+          <h3>
+            Ainda não existem ocorrências
+          </h3>
+
+          <p>
+            Quando submeter uma ocorrência,
+            ela aparecerá aqui.
+          </p>
+
+        </div>
+      )
+    }
+
+    return (
+      <div className="lista-ocorrencias">
+
+        {ocorrencias.map(
+          (ocorrencia) => (
+
+            <div
+              className="ocorrencia-card"
+              key={ocorrencia.id}
+            >
+
+              <h3>
+                {ocorrencia.titulo}
+              </h3>
+
+
+              <p>
+                <strong>Tipo:</strong>{' '}
+                {ocorrencia.tipo}
+              </p>
+
+
+              <p>
+                <strong>
+                  Prioridade:
+                </strong>{' '}
+                {ocorrencia.prioridade}
+              </p>
+
+
+              <p>
+                <strong>Estado:</strong>{' '}
+                {ocorrencia.estado}
+              </p>
+
+
+              {ocorrencia.anonima && (
+                <p>
+                  <strong>
+                    Submissão:
+                  </strong>{' '}
+                  Anónima
+                </p>
+              )}
+
+
+              <button
+                className="detalhes-button"
+                onClick={() =>
+                  navigate(
+                    `/ocorrencias/${ocorrencia.id}`
+                  )
+                }
+              >
+                Ver detalhes
+              </button>
+
+            </div>
+
+          )
+        )}
+
+      </div>
     )
+  }
 
 
   return (
@@ -48,87 +157,7 @@ const MinhasOcorrencias = () => {
       </div>
 
 
-      {ocorrencias.length === 0 ? (
-
-        <div className="empty-card">
-
-          <h3>
-            Ainda não existem ocorrências
-          </h3>
-
-          <p>
-            Quando submeter uma ocorrência,
-            ela aparecerá aqui.
-          </p>
-
-        </div>
-
-      ) : (
-
-        <div className="lista-ocorrencias">
-
-          {ocorrencias.map(
-            (ocorrencia) => (
-
-              <div
-                className="ocorrencia-card"
-                key={ocorrencia.id}
-              >
-
-                <h3>
-                  {ocorrencia.titulo}
-                </h3>
-
-
-                <p>
-                  <strong>Tipo:</strong>{' '}
-                  {ocorrencia.tipo}
-                </p>
-
-
-                <p>
-                  <strong>
-                    Prioridade:
-                  </strong>{' '}
-                  {ocorrencia.prioridade}
-                </p>
-
-
-                <p>
-                  <strong>Estado:</strong>{' '}
-                  {ocorrencia.estado}
-                </p>
-
-
-                {ocorrencia.anonima && (
-                  <p>
-                    <strong>
-                      Submissão:
-                    </strong>{' '}
-                    Anónima
-                  </p>
-                )}
-
-
-                <button
-                  className="detalhes-button"
-                  onClick={() =>
-                    navigate(
-                      `/ocorrencias/${ocorrencia.id}`
-                    )
-                  }
-                >
-                  Ver detalhes
-                </button>
-
-              </div>
-
-            )
-          )}
-
-        </div>
-
-      )}
+      {renderConteudo()}
 
     </div>
   )
