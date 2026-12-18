@@ -8,12 +8,11 @@ import {
   useParams
 } from 'react-router-dom'
 
-import { ESTADOS } from '../data/options'
+import { ESTADOS_POR_TIPO } from '../data/options'
 
 import {
   getCurrentUser,
   getOcorrenciaById,
-  getOcorrenciaPorCodigo,
   updateEstadoOcorrencia,
   addRespostaOcorrencia,
   isAdministracao
@@ -27,8 +26,8 @@ import {
   ErroPedido
 } from '../components/EstadoPedido'
 
-import ConsultaCodigo
-  from '../components/ConsultaCodigo'
+import ImagemOcorrencia
+  from '../components/ImagemOcorrencia'
 
 
 const formatarData = (data) => {
@@ -39,8 +38,8 @@ const formatarData = (data) => {
 
 
 const OcorrenciaDetalhe = () => {
-  // /ocorrencias/:id ou /acompanhar/:codigo (consulta anónima, pública)
-  const { id, codigo } = useParams()
+  // /ocorrencias/:tipo/:id  (tipo = reclamacoes | sugestoes)
+  const { tipo, id } = useParams()
 
   const navigate = useNavigate()
 
@@ -48,11 +47,8 @@ const OcorrenciaDetalhe = () => {
 
 
   const carregar = useCallback(
-    () =>
-      codigo
-        ? getOcorrenciaPorCodigo(codigo)
-        : getOcorrenciaById(id),
-    [id, codigo]
+    () => getOcorrenciaById(tipo, id),
+    [tipo, id]
   )
 
   const {
@@ -78,16 +74,14 @@ const OcorrenciaDetalhe = () => {
     useState('')
 
 
-  const administracao = isAdministracao(utilizador)
+  const podeGerir = isAdministracao(utilizador)
 
-  // A gestão só está disponível no acesso normal (por id).
-  const podeGerir = administracao && !codigo
+  const paginaInicial = podeGerir
+    ? '/admin'
+    : '/home'
 
-  const paginaInicial = !utilizador
-    ? '/login'
-    : administracao
-      ? '/admin'
-      : '/home'
+  const estadosPossiveis =
+    ESTADOS_POR_TIPO[ocorrencia?.tipo] ?? []
 
 
   const novoEstado =
@@ -121,6 +115,7 @@ const OcorrenciaDetalhe = () => {
     try {
       const atualizada =
         await updateEstadoOcorrencia(
+          ocorrencia.slug,
           ocorrencia.id,
           novoEstado
         )
@@ -148,6 +143,7 @@ const OcorrenciaDetalhe = () => {
     try {
       const atualizada =
         await addRespostaOcorrencia(
+          ocorrencia.slug,
           ocorrencia.id,
           resposta.trim()
         )
@@ -195,8 +191,6 @@ const OcorrenciaDetalhe = () => {
         <h1>
           Ocorrência não encontrada
         </h1>
-
-        <ConsultaCodigo />
 
         {botaoVoltar}
 
@@ -303,12 +297,17 @@ const OcorrenciaDetalhe = () => {
 
         {ocorrencia.imagemNome && (
 
-          <p>
+          <div className="descricao-detalhe">
+
             <strong>
-              Imagem anexada:
-            </strong>{' '}
-            {ocorrencia.imagemNome}
-          </p>
+              Imagem anexada
+            </strong>
+
+            <ImagemOcorrencia
+              nome={ocorrencia.imagemNome}
+            />
+
+          </div>
 
         )}
 
@@ -435,7 +434,7 @@ const OcorrenciaDetalhe = () => {
             disabled={aGuardar}
           >
 
-            {ESTADOS.map((estado) => (
+            {estadosPossiveis.map((estado) => (
 
               <option
                 value={estado}
@@ -493,9 +492,6 @@ const OcorrenciaDetalhe = () => {
         </div>
 
       )}
-
-
-      <ConsultaCodigo />
 
 
       <div className="form-buttons">

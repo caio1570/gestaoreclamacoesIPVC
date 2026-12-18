@@ -139,32 +139,31 @@ const Home = () => {
 
 
             <div className="estado-item">
-              <strong>
-                Em tratamento
-              </strong>
-
-              <p>
-                Estão a ser tomadas medidas para
-                resolver a ocorrência.
-              </p>
-            </div>
-
-
-            <div className="estado-item">
               <strong>Resolvida</strong>
 
               <p>
-                Foi encontrada uma solução ou dada
-                uma resposta.
+                A reclamação foi resolvida ou
+                recebeu uma resposta.
               </p>
             </div>
 
 
             <div className="estado-item">
-              <strong>Encerrada</strong>
+              <strong>Aceite</strong>
 
               <p>
-                O processo foi concluído e fechado.
+                A sugestão foi aceite e vai ser
+                considerada.
+              </p>
+            </div>
+
+
+            <div className="estado-item">
+              <strong>Rejeitada</strong>
+
+              <p>
+                A ocorrência foi analisada e não
+                foi aceite.
               </p>
             </div>
 

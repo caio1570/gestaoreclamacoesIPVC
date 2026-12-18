@@ -109,23 +109,18 @@ const redirecionarParaLogin = () => {
 }
 
 
-/**
- * Faz um pedido à API.
- *
- * options:
- *  - method: GET, POST, PATCH...
- *  - body: objeto que é enviado como JSON
- *  - auth: false para rotas públicas (por omissão envia o token)
- */
-export const request = async (
+const enviarPedido = async (
   path,
-  { method = 'GET', body, auth = true } = {}
+  { method = 'GET', body, auth = true, accept = 'application/json' } = {}
 ) => {
   const headers = {
-    Accept: 'application/json'
+    Accept: accept
   }
 
-  if (body !== undefined) {
+  // FormData (ficheiros) define o seu próprio Content-Type com o boundary.
+  const isFormData = body instanceof FormData
+
+  if (body !== undefined && !isFormData) {
     headers['Content-Type'] = 'application/json'
   }
 
@@ -143,9 +138,9 @@ export const request = async (
       method,
       headers,
       body:
-        body !== undefined
-          ? JSON.stringify(body)
-          : undefined
+        body === undefined || isFormData
+          ? body
+          : JSON.stringify(body)
     })
   } catch {
     throw new ApiError(
@@ -153,6 +148,44 @@ export const request = async (
       0
     )
   }
+
+  return resposta
+}
+
+
+const lancarErro = async (resposta, auth) => {
+  let dados = null
+
+  try {
+    dados = await resposta.json()
+  } catch {
+    dados = null
+  }
+
+  if (resposta.status === 401 && auth) {
+    redirecionarParaLogin()
+  }
+
+  throw new ApiError(
+    dados?.mensagem ||
+      'Ocorreu um erro inesperado. Tente novamente.',
+    resposta.status
+  )
+}
+
+
+/**
+ * Faz um pedido à API e devolve o JSON da resposta.
+ *
+ * options:
+ *  - method: GET, POST, PATCH...
+ *  - body: objeto (enviado como JSON) ou FormData (enviado como multipart)
+ *  - auth: false para rotas públicas (por omissão envia o token)
+ */
+export const request = async (path, options = {}) => {
+  const auth = options.auth ?? true
+
+  const resposta = await enviarPedido(path, options)
 
 
   let dados = null
@@ -181,4 +214,21 @@ export const request = async (
   }
 
   return dados
+}
+
+
+/**
+ * Faz um pedido autenticado que devolve um ficheiro (por exemplo, uma imagem).
+ * Devolve um Blob.
+ */
+export const requestBlob = async (path) => {
+  const resposta = await enviarPedido(path, {
+    accept: '*/*'
+  })
+
+  if (!resposta.ok) {
+    await lancarErro(resposta, true)
+  }
+
+  return resposta.blob()
 }

@@ -9,7 +9,8 @@ import {
 } from '../data/options'
 
 import {
-  addOcorrencia
+  addOcorrencia,
+  caminhoDetalhe
 } from '../utils/storage'
 
 
@@ -46,9 +47,7 @@ const NovaOcorrencia = () => {
         prioridade,
         escola,
         anonima,
-
-        imagemNome:
-          imagem ? imagem.name : null
+        imagem
       })
 
 
@@ -64,7 +63,7 @@ const NovaOcorrencia = () => {
 
 
       navigate(
-        `/ocorrencias/${novaOcorrencia.id}`
+        caminhoDetalhe(novaOcorrencia)
       )
     } catch (erroSubmissao) {
       setErro(erroSubmissao.message)
@@ -231,11 +230,11 @@ const NovaOcorrencia = () => {
         </div>
 
 
-        <label>Imagem (opcional)</label>
+        <label>Imagem (opcional, JPEG, PNG ou WebP até 5 MB)</label>
 
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           onChange={(e) =>
             setImagem(
               e.target.files?.[0] || null
