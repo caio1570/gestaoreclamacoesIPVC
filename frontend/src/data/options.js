@@ -27,10 +27,28 @@ export const ESCOLAS = [
   'Escola Superior de Desporto e Lazer'
 ]
 
+// Estados aceites pelo backend, por tipo de ocorrência.
+export const ESTADOS_POR_TIPO = {
+  'Reclamação': [
+    'Submetida',
+    'Em análise',
+    'Resolvida',
+    'Rejeitada'
+  ],
+
+  'Sugestão': [
+    'Submetida',
+    'Em análise',
+    'Aceite',
+    'Rejeitada'
+  ]
+}
+
+// Todos os estados possíveis (para o gráfico).
 export const ESTADOS = [
   'Submetida',
   'Em análise',
-  'Em tratamento',
   'Resolvida',
-  'Encerrada'
+  'Aceite',
+  'Rejeitada'
 ]

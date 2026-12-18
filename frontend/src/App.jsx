@@ -93,7 +93,7 @@ function App() {
 
 
         <Route
-          path="/ocorrencias/:id"
+          path="/ocorrencias/:tipo/:id"
           element={
             <ProtectedRoute>
 
@@ -101,13 +101,6 @@ function App() {
 
             </ProtectedRoute>
           }
-        />
-
-
-        {/* Consulta pública de ocorrência anónima */}
-        <Route
-          path="/acompanhar/:codigo"
-          element={<OcorrenciaDetalhe />}
         />
 
 

@@ -1,5 +1,7 @@
 import {
+  ApiError,
   request,
+  requestBlob,
   getCurrentUser,
   setCurrentUser,
   setSession,
@@ -44,59 +46,165 @@ export const login = async (email, password) => {
 
 
 // ---------- Ocorrências ----------
+//
+// O backend separa as ocorrências em duas coleções:
+//   /api/reclamacoes  (respostas em { reclamacao } / { reclamacoes })
+//   /api/sugestoes    (respostas em { sugestao } / { sugestoes })
+// No frontend o "slug" do tipo também faz parte do URL: /ocorrencias/:tipo/:id
 
-const caminho = (id) =>
-  `/api/ocorrencias/${encodeURIComponent(id)}`
+const RECURSOS = {
+  reclamacoes: {
+    tipo: 'Reclamação',
+    um: 'reclamacao',
+    varios: 'reclamacoes'
+  },
 
-
-// Administração recebe todas; utilizador comum só as suas.
-export const getOcorrencias = async () => {
-  const dados = await request('/api/ocorrencias')
-
-  return Array.isArray(dados) ? dados : []
+  sugestoes: {
+    tipo: 'Sugestão',
+    um: 'sugestao',
+    varios: 'sugestoes'
+  }
 }
 
 
-// O backend já filtra pelo utilizador do token.
+export const slugDoTipo = (tipo) =>
+  tipo === 'Sugestão' ? 'sugestoes' : 'reclamacoes'
+
+
+export const isSlugValido = (slug) =>
+  Object.hasOwn(RECURSOS, slug)
+
+
+// Caminho da página de detalhe no frontend.
+export const caminhoDetalhe = (ocorrencia) =>
+  `/ocorrencias/${ocorrencia.slug}/${ocorrencia.id}`
+
+
+// Converte o documento do Mongo para o formato usado pelas páginas.
+const normalizar = (slug, dados) => {
+  if (!dados) {
+    return null
+  }
+
+  return {
+    ...dados,
+    id: dados.id ?? dados._id,
+    slug,
+    tipo: dados.tipo ?? RECURSOS[slug].tipo,
+    respostas: (dados.respostas ?? []).map((r) => ({
+      ...r,
+      id: r.id ?? r._id
+    })),
+    historico: dados.historico ?? []
+  }
+}
+
+
+const caminhoApi = (slug, id = '') => {
+  if (!isSlugValido(slug)) {
+    throw new ApiError('Ocorrência não encontrada.', 404)
+  }
+
+  return id
+    ? `/api/${slug}/${encodeURIComponent(id)}`
+    : `/api/${slug}`
+}
+
+
+const listar = async (slug) => {
+  const dados = await request(caminhoApi(slug))
+
+  return (dados?.[RECURSOS[slug].varios] ?? []).map(
+    (o) => normalizar(slug, o)
+  )
+}
+
+
+// Administração recebe todas; utilizador comum só as suas (o backend filtra).
+export const getOcorrencias = async () => {
+  const [reclamacoes, sugestoes] = await Promise.all([
+    listar('reclamacoes'),
+    listar('sugestoes')
+  ])
+
+  return [...reclamacoes, ...sugestoes].sort(
+    (a, b) =>
+      new Date(b.dataSubmissao) - new Date(a.dataSubmissao)
+  )
+}
+
+
 export const getOcorrenciasDoUtilizador = getOcorrencias
 
 
-export const getOcorrenciaById = (id) =>
-  request(caminho(id))
+export const getOcorrenciaById = async (slug, id) => {
+  try {
+    const dados = await request(caminhoApi(slug, id))
+
+    return normalizar(slug, dados?.[RECURSOS[slug].um])
+  } catch (erro) {
+    // O backend devolve 400 para ids mal formados: para o utilizador é "não encontrada".
+    if (erro.status === 400) {
+      throw new ApiError(erro.message, 404)
+    }
+
+    throw erro
+  }
+}
 
 
-export const getOcorrenciaPorCodigo = (codigo) =>
-  request(
-    `/api/ocorrencias/acompanhar/${encodeURIComponent(codigo)}`,
-    { auth: false }
+export const addOcorrencia = async (dados) => {
+  const slug = slugDoTipo(dados.tipo)
+
+  // multipart/form-data, para poder enviar a imagem no campo "imagem"
+  const formulario = new FormData()
+
+  formulario.append('titulo', dados.titulo)
+  formulario.append('descricao', dados.descricao)
+  formulario.append('categoria', dados.categoria)
+  formulario.append('prioridade', dados.prioridade)
+  formulario.append('escola', dados.escola)
+  formulario.append('anonima', String(Boolean(dados.anonima)))
+
+  if (dados.imagem) {
+    formulario.append('imagem', dados.imagem)
+  }
+
+  const resposta = await request(caminhoApi(slug), {
+    method: 'POST',
+    body: formulario
+  })
+
+  return normalizar(slug, resposta?.[RECURSOS[slug].um])
+}
+
+
+export const updateEstadoOcorrencia = async (slug, id, estado) => {
+  const resposta = await request(
+    `${caminhoApi(slug, id)}/estado`,
+    {
+      method: 'PATCH',
+      body: { estado }
+    }
   )
 
+  return normalizar(slug, resposta?.[RECURSOS[slug].um])
+}
 
-export const addOcorrencia = (dados) =>
-  request('/api/ocorrencias', {
-    method: 'POST',
-    body: {
-      titulo: dados.titulo,
-      descricao: dados.descricao,
-      tipo: dados.tipo,
-      categoria: dados.categoria,
-      prioridade: dados.prioridade,
-      escola: dados.escola,
-      anonima: dados.anonima,
-      imagemNome: dados.imagemNome || null
+
+export const addRespostaOcorrencia = async (slug, id, texto) => {
+  const resposta = await request(
+    `${caminhoApi(slug, id)}/respostas`,
+    {
+      method: 'POST',
+      body: { texto }
     }
-  })
+  )
+
+  return normalizar(slug, resposta?.[RECURSOS[slug].um])
+}
 
 
-export const updateEstadoOcorrencia = (id, estado) =>
-  request(`${caminho(id)}/estado`, {
-    method: 'PATCH',
-    body: { estado }
-  })
-
-
-export const addRespostaOcorrencia = (id, texto) =>
-  request(`${caminho(id)}/respostas`, {
-    method: 'POST',
-    body: { texto }
-  })
+// A imagem exige o token, por isso não pode ir diretamente num <img src>.
+export const getImagemOcorrencia = (nome) =>
+  requestBlob(`/api/imagens/${encodeURIComponent(nome)}`)

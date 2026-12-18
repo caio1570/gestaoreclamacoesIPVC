@@ -48,14 +48,15 @@ const AdminDashboard = () => {
     contagens['Submetida'] ?? 0
 
 
-  const emTratamento =
-    (contagens['Em análise'] ?? 0) +
-    (contagens['Em tratamento'] ?? 0)
+  const emAnalise =
+    contagens['Em análise'] ?? 0
 
 
-  const resolvidas =
+  // Resolvidas e aceites (decisão tomada) mais as rejeitadas.
+  const concluidas =
     (contagens['Resolvida'] ?? 0) +
-    (contagens['Encerrada'] ?? 0)
+    (contagens['Aceite'] ?? 0) +
+    (contagens['Rejeitada'] ?? 0)
 
 
   const logout = () => {
@@ -114,11 +115,11 @@ const AdminDashboard = () => {
           <div className="admin-stat-card">
 
             <strong>
-              {emTratamento}
+              {emAnalise}
             </strong>
 
             <span>
-              Em tratamento
+              Em análise
             </span>
 
           </div>
@@ -127,11 +128,11 @@ const AdminDashboard = () => {
           <div className="admin-stat-card">
 
             <strong>
-              {resolvidas}
+              {concluidas}
             </strong>
 
             <span>
-              Resolvidas / encerradas
+              Concluídas
             </span>
 
           </div>

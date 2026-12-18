@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 
 import {
-  getOcorrenciasDoUtilizador
+  getOcorrenciasDoUtilizador,
+  caminhoDetalhe
 } from '../utils/storage'
 
 import useCarregarDados
@@ -68,7 +69,7 @@ const MinhasOcorrencias = () => {
 
             <div
               className="ocorrencia-card"
-              key={ocorrencia.id}
+              key={`${ocorrencia.slug}-${ocorrencia.id}`}
             >
 
               <h3>
@@ -110,7 +111,7 @@ const MinhasOcorrencias = () => {
                 className="detalhes-button"
                 onClick={() =>
                   navigate(
-                    `/ocorrencias/${ocorrencia.id}`
+                    caminhoDetalhe(ocorrencia)
                   )
                 }
               >
