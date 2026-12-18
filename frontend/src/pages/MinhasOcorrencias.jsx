@@ -97,16 +97,6 @@ const MinhasOcorrencias = () => {
               </p>
 
 
-              {ocorrencia.anonima && (
-                <p>
-                  <strong>
-                    Submissão:
-                  </strong>{' '}
-                  Anónima
-                </p>
-              )}
-
-
               <button
                 className="detalhes-button"
                 onClick={() =>
@@ -155,7 +145,24 @@ const MinhasOcorrencias = () => {
           Nova ocorrência
         </button>
 
+
+        <button
+          className="home-button"
+          onClick={() =>
+            navigate('/acompanhar')
+          }
+        >
+          Consultar anónima por código
+        </button>
+
       </div>
+
+
+      <p className="nota-anonimas">
+        As ocorrências anónimas não aparecem nesta
+        lista. Consulte-as com o código de
+        acompanhamento.
+      </p>
 
 
       {renderConteudo()}

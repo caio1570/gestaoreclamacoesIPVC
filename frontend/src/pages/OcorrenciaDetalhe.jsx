@@ -29,6 +29,9 @@ import {
 import ImagemOcorrencia
   from '../components/ImagemOcorrencia'
 
+import CodigoAcompanhamento
+  from '../components/CodigoAcompanhamento'
+
 
 const formatarData = (data) => {
   return new Date(data).toLocaleString(
@@ -315,19 +318,9 @@ const OcorrenciaDetalhe = () => {
         {/* O código é do autor: a administração não precisa de o ver. */}
         {ocorrencia.codigoAcompanhamento && !podeGerir && (
 
-          <div className="tracking-code">
-
-            <strong>
-              Código de acompanhamento
-            </strong>
-
-            <span>
-              {
-                ocorrencia.codigoAcompanhamento
-              }
-            </span>
-
-          </div>
+          <CodigoAcompanhamento
+            codigo={ocorrencia.codigoAcompanhamento}
+          />
 
         )}
 

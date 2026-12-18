@@ -13,6 +13,9 @@ import {
   caminhoDetalhe
 } from '../utils/storage'
 
+import CodigoAcompanhamento
+  from '../components/CodigoAcompanhamento'
+
 
 const NovaOcorrencia = () => {
   const navigate = useNavigate()
@@ -29,6 +32,9 @@ const NovaOcorrencia = () => {
 
   const [aSubmeter, setASubmeter] = useState(false)
   const [erro, setErro] = useState('')
+
+  // Ocorrência anónima acabada de criar: mostra o código antes de sair.
+  const [anonimaCriada, setAnonimaCriada] = useState(null)
 
 
   const handleSubmit = async (e) => {
@@ -54,11 +60,10 @@ const NovaOcorrencia = () => {
       if (
         novaOcorrencia.codigoAcompanhamento
       ) {
-        alert(
-          'Ocorrência submetida de forma anónima.\n\n' +
-          'Código de acompanhamento: ' +
-          novaOcorrencia.codigoAcompanhamento
-        )
+        setAnonimaCriada(novaOcorrencia)
+        setASubmeter(false)
+
+        return
       }
 
 
@@ -69,6 +74,61 @@ const NovaOcorrencia = () => {
       setErro(erroSubmissao.message)
       setASubmeter(false)
     }
+  }
+
+
+  if (anonimaCriada) {
+    return (
+      <div className="detalhe-page">
+
+        <h1>Ocorrência submetida</h1>
+
+
+        <div className="detalhe-card">
+
+          <h2>
+            {anonimaCriada.titulo}
+          </h2>
+
+          <p>
+            A sua ocorrência foi submetida de forma
+            anónima.
+          </p>
+
+          <CodigoAcompanhamento
+            codigo={anonimaCriada.codigoAcompanhamento}
+            aviso="Guarde este código. As ocorrências anónimas não aparecem em «Minhas Ocorrências» e só as pode consultar com ele."
+          />
+
+        </div>
+
+
+        <div className="form-buttons">
+
+          <button
+            className="secondary-action"
+            onClick={() =>
+              navigate('/home')
+            }
+          >
+            Página inicial
+          </button>
+
+
+          <button
+            onClick={() =>
+              navigate(
+                caminhoDetalhe(anonimaCriada)
+              )
+            }
+          >
+            Ver ocorrência
+          </button>
+
+        </div>
+
+      </div>
+    )
   }
 
 
