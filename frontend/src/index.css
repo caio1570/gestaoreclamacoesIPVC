@@ -830,3 +830,9 @@ button {
   margin-top: 8px;
   border-radius: 8px;
 }
+
+/* Botões dos cartões sempre no fundo, alinhados entre cartões
+   mesmo quando o título ou o texto ocupam mais linhas. */
+.home-card .home-button {
+  margin-top: auto;
+}
