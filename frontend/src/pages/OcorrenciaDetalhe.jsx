@@ -312,7 +312,8 @@ const OcorrenciaDetalhe = () => {
         )}
 
 
-        {ocorrencia.codigoAcompanhamento && (
+        {/* O código é do autor: a administração não precisa de o ver. */}
+        {ocorrencia.codigoAcompanhamento && !podeGerir && (
 
           <div className="tracking-code">
 

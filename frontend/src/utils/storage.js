@@ -134,7 +134,51 @@ export const getOcorrencias = async () => {
 }
 
 
-export const getOcorrenciasDoUtilizador = getOcorrencias
+// Só as ocorrências submetidas pelo utilizador com sessão iniciada.
+// Para alunos o backend já filtra; para a administração devolve todas,
+// por isso filtra-se pelo autor. Nota: nas anónimas o backend esconde o
+// autor, logo as anónimas de um administrador não aparecem aqui.
+export const getOcorrenciasDoUtilizador = async () => {
+  const ocorrencias = await getOcorrencias()
+  const utilizador = getCurrentUser()
+
+  if (!isAdministracao(utilizador)) {
+    return ocorrencias
+  }
+
+  return ocorrencias.filter(
+    (o) => o.autor && o.autor === utilizador.id
+  )
+}
+
+
+const normalizarCodigo = (codigo) =>
+  String(codigo ?? '').trim().toUpperCase()
+
+
+// O backend não tem uma rota de consulta por código, por isso a procura é
+// feita nas ocorrências a que o utilizador tem acesso (as suas, ou todas
+// no caso da administração).
+export const procurarPorCodigo = async (codigo) => {
+  const procurado = normalizarCodigo(codigo)
+
+  const ocorrencias = await getOcorrencias()
+
+  const encontrada = ocorrencias.find(
+    (o) =>
+      o.codigoAcompanhamento &&
+      normalizarCodigo(o.codigoAcompanhamento) === procurado
+  )
+
+  if (!encontrada) {
+    throw new ApiError(
+      'Não foi encontrada nenhuma ocorrência sua com este código.',
+      404
+    )
+  }
+
+  return encontrada
+}
 
 
 export const getOcorrenciaById = async (slug, id) => {

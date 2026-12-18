@@ -18,6 +18,9 @@ import MinhasOcorrencias
 import OcorrenciaDetalhe
   from './pages/OcorrenciaDetalhe'
 
+import AcompanharOcorrencia
+  from './pages/AcompanharOcorrencia'
+
 import AdminDashboard
   from './pages/AdminDashboard'
 
@@ -86,6 +89,18 @@ function App() {
             <ProtectedRoute>
 
               <MinhasOcorrencias />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
+          path="/acompanhar"
+          element={
+            <ProtectedRoute>
+
+              <AcompanharOcorrencia />
 
             </ProtectedRoute>
           }
