@@ -1,11 +1,16 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import {
+  Navigate,
+  useNavigate
+} from 'react-router-dom'
 import image from '../assets/logo-ipvc.png'
 
 
 import {
   login,
-  isAdministracao
+  isAdministracao,
+  getCurrentUser,
+  getToken
 } from '../utils/storage'
 
 
@@ -18,6 +23,23 @@ const Login = () => {
   const [aCarregar, setACarregar] = useState(false)
 
 
+  // Quem já tem sessão iniciada não precisa de ver o login.
+  const utilizadorAtual = getCurrentUser()
+
+  if (getToken() && utilizadorAtual && !aCarregar) {
+    return (
+      <Navigate
+        to={
+          isAdministracao(utilizadorAtual)
+            ? '/admin'
+            : '/home'
+        }
+        replace
+      />
+    )
+  }
+
+
   const handleLogin = async (e) => {
     e.preventDefault()
 
@@ -25,7 +47,8 @@ const Login = () => {
       email.trim().toLowerCase()
 
 
-    if (!emailNormalizado.endsWith('ipvc.pt')) {
+    // Igual à validação do backend (só emails @ipvc.pt).
+    if (!emailNormalizado.endsWith('@ipvc.pt')) {
       setErro(
         'Utilize um email institucional do UniPVC.'
       )
