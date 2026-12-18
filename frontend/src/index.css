@@ -836,3 +836,56 @@ button {
 .home-card .home-button {
   margin-top: auto;
 }
+
+
+/* OCORRÊNCIAS ANÓNIMAS */
+
+.nota-anonimas {
+  color: #6b7280;
+
+  font-size: 14px;
+
+  margin: 0 0 20px;
+}
+
+.codigo-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 12px;
+}
+
+.codigo-linha span {
+  overflow-wrap: anywhere;
+}
+
+.codigo-linha button {
+  padding: 8px 14px;
+
+  background: #2563eb;
+  color: white;
+
+  border: none;
+  border-radius: 5px;
+
+  cursor: pointer;
+}
+
+.codigo-linha button:hover {
+  background: #1d4ed8;
+}
+
+.codigo-aviso {
+  margin: 0;
+
+  color: #1f2937;
+
+  font-size: 14px;
+}
+
+.codigo-copiado {
+  color: #15803d;
+
+  font-size: 14px;
+}

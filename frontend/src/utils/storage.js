@@ -134,19 +134,24 @@ export const getOcorrencias = async () => {
 }
 
 
-// Só as ocorrências submetidas pelo utilizador com sessão iniciada.
-// Para alunos o backend já filtra; para a administração devolve todas,
-// por isso filtra-se pelo autor. Nota: nas anónimas o backend esconde o
-// autor, logo as anónimas de um administrador não aparecem aqui.
+// Só as ocorrências identificadas submetidas pelo utilizador com sessão
+// iniciada. As anónimas nunca aparecem aqui: só se chega a elas pelo
+// código de acompanhamento.
+// Para alunos o backend já filtra pelo autor; para a administração devolve
+// todas, por isso filtra-se também pelo autor.
 export const getOcorrenciasDoUtilizador = async () => {
   const ocorrencias = await getOcorrencias()
   const utilizador = getCurrentUser()
 
+  const identificadas = ocorrencias.filter(
+    (o) => !o.anonima
+  )
+
   if (!isAdministracao(utilizador)) {
-    return ocorrencias
+    return identificadas
   }
 
-  return ocorrencias.filter(
+  return identificadas.filter(
     (o) => o.autor && o.autor === utilizador.id
   )
 }
