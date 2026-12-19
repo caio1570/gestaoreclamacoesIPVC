@@ -157,6 +157,43 @@ export const getOcorrenciasDoUtilizador = async () => {
 }
 
 
+// ---- Utilizadores (só para a administração) ----
+// O backend não tem rota de utilizadores, por isso a lista é montada a
+// partir das ocorrências identificadas (nas anónimas o backend não envia
+// o autor). Quem ainda não submeteu nenhuma ocorrência identificada não
+// aparece.
+
+const ocorrenciasIdentificadas = (ocorrencias) =>
+  ocorrencias.filter(
+    (o) => !o.anonima && o.autor
+  )
+
+
+// [{ id, total }] ordenado por número de ocorrências (mais primeiro).
+export const getUtilizadoresComOcorrencias = async () => {
+  const ocorrencias = await getOcorrencias()
+  const totais = new Map()
+
+  ocorrenciasIdentificadas(ocorrencias).forEach((o) => {
+    totais.set(o.autor, (totais.get(o.autor) || 0) + 1)
+  })
+
+  return [...totais.entries()]
+    .map(([id, total]) => ({ id, total }))
+    .sort((a, b) => b.total - a.total)
+}
+
+
+// Ocorrências identificadas de um utilizador.
+export const getOcorrenciasDoAutor = async (idAutor) => {
+  const ocorrencias = await getOcorrencias()
+
+  return ocorrenciasIdentificadas(ocorrencias).filter(
+    (o) => o.autor === idAutor
+  )
+}
+
+
 const normalizarCodigo = (codigo) =>
   String(codigo ?? '').trim().toUpperCase()
 

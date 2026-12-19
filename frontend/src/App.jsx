@@ -27,6 +27,12 @@ import AdminDashboard
 import AdminOcorrencias
   from './pages/AdminOcorrencias'
 
+import AdminUtilizadores
+  from './pages/AdminUtilizadores'
+
+import AdminUtilizador
+  from './pages/AdminUtilizador'
+
 
 import ProtectedRoute
   from './components/ProtectedRoute'
@@ -145,6 +151,38 @@ function App() {
             >
 
               <AdminOcorrencias />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
+          path="/admin/utilizadores"
+          element={
+            <ProtectedRoute
+              allowedRoles={
+                rolesAdministracao
+              }
+            >
+
+              <AdminUtilizadores />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
+          path="/admin/utilizadores/:id"
+          element={
+            <ProtectedRoute
+              allowedRoles={
+                rolesAdministracao
+              }
+            >
+
+              <AdminUtilizador />
 
             </ProtectedRoute>
           }

@@ -216,6 +216,31 @@ const AdminDashboard = () => {
 
           </div>
 
+
+          <div className="home-card">
+
+            <h3>
+              Pesquisar utilizadores
+            </h3>
+
+            <p>
+              Pesquise um utilizador pelo ID e veja
+              as ocorrências identificadas que fez.
+            </p>
+
+            <button
+              className="home-button"
+              onClick={() =>
+                navigate(
+                  '/admin/utilizadores'
+                )
+              }
+            >
+              Pesquisar utilizadores
+            </button>
+
+          </div>
+
         </div>
 
       </main>
