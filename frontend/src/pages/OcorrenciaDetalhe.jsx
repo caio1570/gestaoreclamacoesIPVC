@@ -284,18 +284,25 @@ const OcorrenciaDetalhe = () => {
           </p>
 
           {/* Só nas identificadas: nas anónimas o backend não envia o autor. */}
+          {/* O email institucional identifica o utilizador. Enquanto o
+              backend não enviar o email dos outros utilizadores (populate),
+              a administração vê o ID no lugar dele. */}
           {!ocorrencia.anonima && ocorrencia.autor && (
             <p className="id-utilizador">
-              <strong>ID do utilizador:</strong>{' '}
+              <strong>
+                {ocorrencia.autorEmail
+                  ? 'Email do utilizador:'
+                  : 'ID do utilizador:'}
+              </strong>{' '}
               {podeGerir
                 ? (
                   <Link
                     to={`/admin/utilizadores/${ocorrencia.autor}`}
                   >
-                    {ocorrencia.autor}
+                    {ocorrencia.autorEmail ?? ocorrencia.autor}
                   </Link>
                 )
-                : ocorrencia.autor}
+                : ocorrencia.autorEmail ?? ocorrencia.autor}
             </p>
           )}
 
