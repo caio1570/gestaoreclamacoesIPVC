@@ -81,6 +81,36 @@ export const caminhoDetalhe = (ocorrencia) =>
 
 
 // Converte o documento do Mongo para o formato usado pelas páginas.
+// O autor pode vir só como ID (o que o backend envia hoje) ou como objeto
+// { _id, nome, email } se o backend fizer populate('autor', 'nome email').
+// Fica sempre `autor` = ID e, quando se sabe, `autorEmail`.
+const normalizarAutor = (autor) => {
+  if (!autor) {
+    return { autor: null, autorEmail: null }
+  }
+
+  const id = typeof autor === 'object'
+    ? String(autor._id ?? autor.id ?? '')
+    : String(autor)
+
+  let email = typeof autor === 'object'
+    ? autor.email ?? null
+    : null
+
+  // Sem populate, ainda se sabe o email quando a ocorrência é de quem
+  // tem a sessão iniciada (o login devolve o email).
+  if (!email) {
+    const utilizador = getCurrentUser()
+
+    if (utilizador && String(utilizador.id) === id) {
+      email = utilizador.email ?? null
+    }
+  }
+
+  return { autor: id || null, autorEmail: email }
+}
+
+
 const normalizar = (slug, dados) => {
   if (!dados) {
     return null
@@ -88,6 +118,7 @@ const normalizar = (slug, dados) => {
 
   return {
     ...dados,
+    ...normalizarAutor(dados.autor),
     id: dados.id ?? dados._id,
     slug,
     tipo: dados.tipo ?? RECURSOS[slug].tipo,
