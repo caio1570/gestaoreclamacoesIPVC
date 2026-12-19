@@ -830,3 +830,240 @@ button {
   margin-top: 8px;
   border-radius: 8px;
 }
+
+/* Botões dos cartões sempre no fundo, alinhados entre cartões
+   mesmo quando o título ou o texto ocupam mais linhas. */
+.home-card .home-button {
+  margin-top: auto;
+}
+
+
+/* OCORRÊNCIAS ANÓNIMAS */
+
+.nota-anonimas {
+  color: #6b7280;
+
+  font-size: 14px;
+
+  margin: 0 0 20px;
+}
+
+.codigo-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 12px;
+}
+
+.codigo-linha span {
+  overflow-wrap: anywhere;
+}
+
+.codigo-linha button {
+  padding: 8px 14px;
+
+  background: #2563eb;
+  color: white;
+
+  border: none;
+  border-radius: 5px;
+
+  cursor: pointer;
+}
+
+.codigo-linha button:hover {
+  background: #1d4ed8;
+}
+
+.codigo-aviso {
+  margin: 0;
+
+  color: #1f2937;
+
+  font-size: 14px;
+}
+
+.codigo-copiado {
+  color: #15803d;
+
+  font-size: 14px;
+}
+
+
+/* COLUNAS POR PRIORIDADE */
+
+.colunas-prioridade {
+  width: 100%;
+  max-width: 1200px;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+
+  gap: 20px;
+}
+
+.coluna-prioridade {
+  display: flex;
+  flex-direction: column;
+
+  gap: 16px;
+
+  padding: 16px;
+
+  background: #f3f4f6;
+
+  border-radius: 10px;
+}
+
+.coluna-prioridade h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin: 0;
+
+  font-size: 18px;
+}
+
+.coluna-contagem {
+  min-width: 28px;
+
+  padding: 2px 8px;
+
+  color: #374151;
+  background: white;
+
+  border-radius: 999px;
+
+  font-size: 14px;
+  text-align: center;
+}
+
+.coluna-vazia {
+  margin: 0;
+
+  color: #6b7280;
+
+  font-size: 14px;
+}
+
+.coluna-prioridade .ocorrencia-card h3 {
+  overflow-wrap: anywhere;
+}
+
+/* Cores das prioridades: alta vermelho, média amarelo, baixa verde.
+   Tons escuros para o texto se ler bem em fundo claro. */
+.prioridade-alta {
+  color: #dc2626;
+  font-weight: bold;
+}
+
+.prioridade-media {
+  color: #a16207;
+  font-weight: bold;
+}
+
+.prioridade-baixa {
+  color: #15803d;
+  font-weight: bold;
+}
+
+@media (max-width: 900px) {
+  .colunas-prioridade {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* UTILIZADORES (ADMIN) */
+
+.pesquisa-utilizadores {
+  width: 100%;
+  max-width: 800px;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin-bottom: 20px;
+}
+
+.pesquisa-utilizadores input {
+  padding: 12px;
+
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+
+  font-size: 16px;
+}
+
+.lista-utilizadores {
+  width: 100%;
+  max-width: 800px;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+}
+
+.utilizador-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding: 16px 20px;
+
+  text-align: left;
+
+  background: white;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  font-size: 15px;
+}
+
+.utilizador-item:hover {
+  border-color: #2563eb;
+}
+
+.utilizador-item code {
+  overflow-wrap: anywhere;
+}
+
+.utilizador-item small {
+  flex-shrink: 0;
+
+  color: #6b7280;
+}
+
+.id-utilizador {
+  overflow-wrap: anywhere;
+}
+
+.id-utilizador a {
+  color: #2563eb;
+}
+
+.nota-utilizadores {
+  width: 100%;
+  max-width: 800px;
+
+  margin: 0 0 16px;
+
+  color: #6b7280;
+
+  font-size: 14px;
+}
+
+.id-utilizador-titulo {
+  text-align: center;
+}

@@ -8,6 +8,10 @@ import {
 import useCarregarDados
   from '../hooks/useCarregarDados'
 
+import ColunasPrioridade, {
+  TextoPrioridade
+} from '../components/ColunasPrioridade'
+
 import {
   Carregamento,
   ErroPedido
@@ -62,10 +66,9 @@ const MinhasOcorrencias = () => {
     }
 
     return (
-      <div className="lista-ocorrencias">
-
-        {ocorrencias.map(
-          (ocorrencia) => (
+      <ColunasPrioridade
+        ocorrencias={ocorrencias}
+        renderCartao={(ocorrencia) => (
 
             <div
               className="ocorrencia-card"
@@ -87,7 +90,9 @@ const MinhasOcorrencias = () => {
                 <strong>
                   Prioridade:
                 </strong>{' '}
-                {ocorrencia.prioridade}
+                <TextoPrioridade
+                  prioridade={ocorrencia.prioridade}
+                />
               </p>
 
 
@@ -95,16 +100,6 @@ const MinhasOcorrencias = () => {
                 <strong>Estado:</strong>{' '}
                 {ocorrencia.estado}
               </p>
-
-
-              {ocorrencia.anonima && (
-                <p>
-                  <strong>
-                    Submissão:
-                  </strong>{' '}
-                  Anónima
-                </p>
-              )}
 
 
               <button
@@ -120,10 +115,8 @@ const MinhasOcorrencias = () => {
 
             </div>
 
-          )
         )}
-
-      </div>
+      />
     )
   }
 
@@ -155,7 +148,24 @@ const MinhasOcorrencias = () => {
           Nova ocorrência
         </button>
 
+
+        <button
+          className="home-button"
+          onClick={() =>
+            navigate('/acompanhar')
+          }
+        >
+          Consultar anónima por código
+        </button>
+
       </div>
+
+
+      <p className="nota-anonimas">
+        As ocorrências anónimas não aparecem nesta
+        lista. Consulte-as com o código de
+        acompanhamento.
+      </p>
 
 
       {renderConteudo()}

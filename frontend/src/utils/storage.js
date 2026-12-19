@@ -134,7 +134,93 @@ export const getOcorrencias = async () => {
 }
 
 
-export const getOcorrenciasDoUtilizador = getOcorrencias
+// Só as ocorrências identificadas submetidas pelo utilizador com sessão
+// iniciada. As anónimas nunca aparecem aqui: só se chega a elas pelo
+// código de acompanhamento.
+// Para alunos o backend já filtra pelo autor; para a administração devolve
+// todas, por isso filtra-se também pelo autor.
+export const getOcorrenciasDoUtilizador = async () => {
+  const ocorrencias = await getOcorrencias()
+  const utilizador = getCurrentUser()
+
+  const identificadas = ocorrencias.filter(
+    (o) => !o.anonima
+  )
+
+  if (!isAdministracao(utilizador)) {
+    return identificadas
+  }
+
+  return identificadas.filter(
+    (o) => o.autor && o.autor === utilizador.id
+  )
+}
+
+
+// ---- Utilizadores (só para a administração) ----
+// O backend não tem rota de utilizadores, por isso a lista é montada a
+// partir das ocorrências identificadas (nas anónimas o backend não envia
+// o autor). Quem ainda não submeteu nenhuma ocorrência identificada não
+// aparece.
+
+const ocorrenciasIdentificadas = (ocorrencias) =>
+  ocorrencias.filter(
+    (o) => !o.anonima && o.autor
+  )
+
+
+// [{ id, total }] ordenado por número de ocorrências (mais primeiro).
+export const getUtilizadoresComOcorrencias = async () => {
+  const ocorrencias = await getOcorrencias()
+  const totais = new Map()
+
+  ocorrenciasIdentificadas(ocorrencias).forEach((o) => {
+    totais.set(o.autor, (totais.get(o.autor) || 0) + 1)
+  })
+
+  return [...totais.entries()]
+    .map(([id, total]) => ({ id, total }))
+    .sort((a, b) => b.total - a.total)
+}
+
+
+// Ocorrências identificadas de um utilizador.
+export const getOcorrenciasDoAutor = async (idAutor) => {
+  const ocorrencias = await getOcorrencias()
+
+  return ocorrenciasIdentificadas(ocorrencias).filter(
+    (o) => o.autor === idAutor
+  )
+}
+
+
+const normalizarCodigo = (codigo) =>
+  String(codigo ?? '').trim().toUpperCase()
+
+
+// O backend não tem uma rota de consulta por código, por isso a procura é
+// feita nas ocorrências a que o utilizador tem acesso (as suas, ou todas
+// no caso da administração).
+export const procurarPorCodigo = async (codigo) => {
+  const procurado = normalizarCodigo(codigo)
+
+  const ocorrencias = await getOcorrencias()
+
+  const encontrada = ocorrencias.find(
+    (o) =>
+      o.codigoAcompanhamento &&
+      normalizarCodigo(o.codigoAcompanhamento) === procurado
+  )
+
+  if (!encontrada) {
+    throw new ApiError(
+      'Não foi encontrada nenhuma ocorrência sua com este código.',
+      404
+    )
+  }
+
+  return encontrada
+}
 
 
 export const getOcorrenciaById = async (slug, id) => {

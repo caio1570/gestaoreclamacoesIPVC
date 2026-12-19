@@ -109,6 +109,27 @@ const Home = () => {
 
           </div>
 
+
+          <div className="home-card">
+
+            <h3>Acompanhar ocorrência anónima</h3>
+
+            <p>
+              Consulte uma ocorrência anónima com o
+              código de acompanhamento.
+            </p>
+
+            <button
+              className="home-button"
+              onClick={() =>
+                navigate('/acompanhar')
+              }
+            >
+              Introduzir código
+            </button>
+
+          </div>
+
         </div>
 
 

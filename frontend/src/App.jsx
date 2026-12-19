@@ -18,11 +18,20 @@ import MinhasOcorrencias
 import OcorrenciaDetalhe
   from './pages/OcorrenciaDetalhe'
 
+import AcompanharOcorrencia
+  from './pages/AcompanharOcorrencia'
+
 import AdminDashboard
   from './pages/AdminDashboard'
 
 import AdminOcorrencias
   from './pages/AdminOcorrencias'
+
+import AdminUtilizadores
+  from './pages/AdminUtilizadores'
+
+import AdminUtilizador
+  from './pages/AdminUtilizador'
 
 
 import ProtectedRoute
@@ -93,6 +102,18 @@ function App() {
 
 
         <Route
+          path="/acompanhar"
+          element={
+            <ProtectedRoute>
+
+              <AcompanharOcorrencia />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
           path="/ocorrencias/:tipo/:id"
           element={
             <ProtectedRoute>
@@ -130,6 +151,38 @@ function App() {
             >
 
               <AdminOcorrencias />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
+          path="/admin/utilizadores"
+          element={
+            <ProtectedRoute
+              allowedRoles={
+                rolesAdministracao
+              }
+            >
+
+              <AdminUtilizadores />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
+          path="/admin/utilizadores/:id"
+          element={
+            <ProtectedRoute
+              allowedRoles={
+                rolesAdministracao
+              }
+            >
+
+              <AdminUtilizador />
 
             </ProtectedRoute>
           }

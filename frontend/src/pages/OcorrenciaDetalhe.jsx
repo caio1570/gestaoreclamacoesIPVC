@@ -4,6 +4,7 @@ import {
 } from 'react'
 
 import {
+  Link,
   useNavigate,
   useParams
 } from 'react-router-dom'
@@ -28,6 +29,12 @@ import {
 
 import ImagemOcorrencia
   from '../components/ImagemOcorrencia'
+
+import CodigoAcompanhamento
+  from '../components/CodigoAcompanhamento'
+
+import { TextoPrioridade }
+  from '../components/ColunasPrioridade'
 
 
 const formatarData = (data) => {
@@ -254,7 +261,9 @@ const OcorrenciaDetalhe = () => {
 
           <p>
             <strong>Prioridade:</strong>{' '}
-            {ocorrencia.prioridade}
+            <TextoPrioridade
+              prioridade={ocorrencia.prioridade}
+            />
           </p>
 
           <p>
@@ -273,6 +282,22 @@ const OcorrenciaDetalhe = () => {
               ? 'Anónima'
               : 'Identificada'}
           </p>
+
+          {/* Só nas identificadas: nas anónimas o backend não envia o autor. */}
+          {!ocorrencia.anonima && ocorrencia.autor && (
+            <p className="id-utilizador">
+              <strong>ID do utilizador:</strong>{' '}
+              {podeGerir
+                ? (
+                  <Link
+                    to={`/admin/utilizadores/${ocorrencia.autor}`}
+                  >
+                    {ocorrencia.autor}
+                  </Link>
+                )
+                : ocorrencia.autor}
+            </p>
+          )}
 
           <p>
             <strong>Data:</strong>{' '}
@@ -312,21 +337,12 @@ const OcorrenciaDetalhe = () => {
         )}
 
 
-        {ocorrencia.codigoAcompanhamento && (
+        {/* O código é do autor: a administração não precisa de o ver. */}
+        {ocorrencia.codigoAcompanhamento && !podeGerir && (
 
-          <div className="tracking-code">
-
-            <strong>
-              Código de acompanhamento
-            </strong>
-
-            <span>
-              {
-                ocorrencia.codigoAcompanhamento
-              }
-            </span>
-
-          </div>
+          <CodigoAcompanhamento
+            codigo={ocorrencia.codigoAcompanhamento}
+          />
 
         )}
 
