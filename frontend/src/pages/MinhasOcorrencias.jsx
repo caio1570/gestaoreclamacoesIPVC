@@ -8,6 +8,10 @@ import {
 import useCarregarDados
   from '../hooks/useCarregarDados'
 
+import ColunasPrioridade, {
+  TextoPrioridade
+} from '../components/ColunasPrioridade'
+
 import {
   Carregamento,
   ErroPedido
@@ -62,10 +66,9 @@ const MinhasOcorrencias = () => {
     }
 
     return (
-      <div className="lista-ocorrencias">
-
-        {ocorrencias.map(
-          (ocorrencia) => (
+      <ColunasPrioridade
+        ocorrencias={ocorrencias}
+        renderCartao={(ocorrencia) => (
 
             <div
               className="ocorrencia-card"
@@ -87,7 +90,9 @@ const MinhasOcorrencias = () => {
                 <strong>
                   Prioridade:
                 </strong>{' '}
-                {ocorrencia.prioridade}
+                <TextoPrioridade
+                  prioridade={ocorrencia.prioridade}
+                />
               </p>
 
 
@@ -110,10 +115,8 @@ const MinhasOcorrencias = () => {
 
             </div>
 
-          )
         )}
-
-      </div>
+      />
     )
   }
 
