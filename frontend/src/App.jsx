@@ -114,6 +114,18 @@ function App() {
 
 
         <Route
+          path="/acompanhar/:codigo"
+          element={
+            <ProtectedRoute>
+
+              <OcorrenciaDetalhe />
+
+            </ProtectedRoute>
+          }
+        />
+
+
+        <Route
           path="/ocorrencias/:tipo/:id"
           element={
             <ProtectedRoute>

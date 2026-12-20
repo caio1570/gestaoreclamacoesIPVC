@@ -4,6 +4,7 @@ import {
     criarSugestao,
     listarSugestoes,
     obterSugestao,
+    obterSugestaoPorCodigo,
     atualizarEstadoSugestao,
     adicionarRespostaSugestao
 } from '../controller/sugestao.controller.js';
@@ -18,6 +19,8 @@ const router = express.Router();
 router.post('/', verificarToken, upload.single('imagem'), validarImagem, criarSugestao);
 
 router.get('/', verificarToken, listarSugestoes);
+
+router.get('/acompanhar/:codigo', verificarToken, obterSugestaoPorCodigo);
 
 router.get('/:id', verificarToken, obterSugestao);
 

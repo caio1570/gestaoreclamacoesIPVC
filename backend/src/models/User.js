@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema({
 
     tipo: {
         type: String,
-        enum: ['Aluno', 'Administrador', 'Direção', 'Presidência'],
+        enum: ['Aluno', 'Professor', 'Funcionário', 'Administrador', 'Direção', 'Presidência'],
         default: 'Aluno',
         required: true
     }

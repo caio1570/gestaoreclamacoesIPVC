@@ -4,6 +4,7 @@ import {
     criarReclamacao,
     listarReclamacoes,
     obterReclamacao,
+    obterReclamacaoPorCodigo,
     atualizarEstadoReclamacao,
     adicionarRespostaReclamacao
 } from '../controller/reclamacao.controller.js';
@@ -18,6 +19,8 @@ const router = express.Router();
 router.post('/', verificarToken, upload.single('imagem'), validarImagem, criarReclamacao);
 
 router.get('/', verificarToken, listarReclamacoes);
+
+router.get('/acompanhar/:codigo', verificarToken, obterReclamacaoPorCodigo);
 
 router.get('/:id', verificarToken, obterReclamacao);
 

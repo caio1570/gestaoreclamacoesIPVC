@@ -79,7 +79,8 @@ export const criarReclamacao = async (req, res) => {
             escola,
             anonima: anonimaConvertida,
             imagemNome: req.file ? req.file.filename : null,
-            autor: req.utilizador._id,
+            // Nas anónimas não se guarda o autor: ninguém, nem a administração, sabe quem foi.
+            autor: anonimaConvertida ? undefined : req.utilizador._id,
             codigoAcompanhamento: codigo,
             estado: 'Submetida',
             dataSubmissao: data,
@@ -120,7 +121,8 @@ export const listarReclamacoes = async (req, res) => {
             : { autor: req.utilizador._id };
 
         const reclamacoes = await Reclamacao.find(filtro)
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .populate('autor', 'nome email');
 
         return res.status(200).json({
             reclamacoes: reclamacoes.map(formatarReclamacao)
@@ -145,7 +147,7 @@ export const obterReclamacao = async (req, res) => {
             filtro.autor = req.utilizador._id;
         }
 
-        const reclamacao = await Reclamacao.findOne(filtro);
+        const reclamacao = await Reclamacao.findOne(filtro).populate('autor', 'nome email');
 
         if (!reclamacao) {
             return res.status(404).json({
@@ -163,6 +165,33 @@ export const obterReclamacao = async (req, res) => {
                 mensagem: 'ID de reclamação inválido.'
             });
         }
+
+        return res.status(500).json({
+            mensagem: 'Erro ao consultar reclamação.'
+        });
+    }
+};
+
+// Qualquer utilizador com sessão iniciada pode acompanhar uma anónima com o código.
+export const obterReclamacaoPorCodigo = async (req, res) => {
+    try {
+        const reclamacao = await Reclamacao.findOne({
+            anonima: true,
+            codigoAcompanhamento: String(req.params.codigo).trim().toUpperCase()
+        });
+
+        if (!reclamacao) {
+            return res.status(404).json({
+                mensagem: 'Não foi encontrada nenhuma ocorrência com este código.'
+            });
+        }
+
+        return res.status(200).json({
+            reclamacao: formatarReclamacao(reclamacao)
+        });
+
+    } catch (erro) {
+        console.error(erro);
 
         return res.status(500).json({
             mensagem: 'Erro ao consultar reclamação.'
@@ -210,6 +239,7 @@ export const atualizarEstadoReclamacao = async (req, res) => {
         });
 
         await reclamacao.save();
+        await reclamacao.populate('autor', 'nome email');
 
         return res.status(200).json({
             mensagem: 'Estado atualizado com sucesso!',
@@ -262,6 +292,7 @@ export const adicionarRespostaReclamacao = async (req, res) => {
         });
 
         await reclamacao.save();
+        await reclamacao.populate('autor', 'nome email');
 
         return res.status(201).json({
             mensagem: 'Resposta adicionada com sucesso!',

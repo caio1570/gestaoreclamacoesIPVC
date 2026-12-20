@@ -14,6 +14,7 @@ import { ESTADOS_POR_TIPO } from '../data/options'
 import {
   getCurrentUser,
   getOcorrenciaById,
+  procurarPorCodigo,
   updateEstadoOcorrencia,
   addRespostaOcorrencia,
   isAdministracao
@@ -46,7 +47,8 @@ const formatarData = (data) => {
 
 const OcorrenciaDetalhe = () => {
   // /ocorrencias/:tipo/:id  (tipo = reclamacoes | sugestoes)
-  const { tipo, id } = useParams()
+  // /acompanhar/:codigo     (anónimas, por qualquer utilizador com o código)
+  const { tipo, id, codigo } = useParams()
 
   const navigate = useNavigate()
 
@@ -54,8 +56,10 @@ const OcorrenciaDetalhe = () => {
 
 
   const carregar = useCallback(
-    () => getOcorrenciaById(tipo, id),
-    [tipo, id]
+    () => codigo
+      ? procurarPorCodigo(codigo)
+      : getOcorrenciaById(tipo, id),
+    [tipo, id, codigo]
   )
 
   const {
@@ -344,8 +348,8 @@ const OcorrenciaDetalhe = () => {
         )}
 
 
-        {/* O código é do autor: a administração não precisa de o ver. */}
-        {ocorrencia.codigoAcompanhamento && !podeGerir && (
+        {/* O código é público: qualquer pessoa com ele pode acompanhar a ocorrência. */}
+        {ocorrencia.codigoAcompanhamento && (
 
           <CodigoAcompanhamento
             codigo={ocorrencia.codigoAcompanhamento}
