@@ -229,23 +229,36 @@ const normalizarCodigo = (codigo) =>
   String(codigo ?? '').trim().toUpperCase()
 
 
-// O backend não tem uma rota de consulta por código, por isso a procura é
-// feita nas ocorrências a que o utilizador tem acesso (as suas, ou todas
-// no caso da administração).
+// Qualquer utilizador com sessão iniciada pode acompanhar uma anónima com o
+// código, seja ou não o autor. O código não diz o tipo, por isso procura-se
+// nas reclamações e nas sugestões.
 export const procurarPorCodigo = async (codigo) => {
-  const procurado = normalizarCodigo(codigo)
+  const procurado = encodeURIComponent(normalizarCodigo(codigo))
 
-  const ocorrencias = await getOcorrencias()
+  const procurarEm = async (slug) => {
+    try {
+      const dados = await request(`/api/${slug}/acompanhar/${procurado}`)
 
-  const encontrada = ocorrencias.find(
-    (o) =>
-      o.codigoAcompanhamento &&
-      normalizarCodigo(o.codigoAcompanhamento) === procurado
-  )
+      return normalizar(slug, dados?.[RECURSOS[slug].um])
+    } catch (erro) {
+      if (erro.status === 404) {
+        return null
+      }
+
+      throw erro
+    }
+  }
+
+  const [reclamacao, sugestao] = await Promise.all([
+    procurarEm('reclamacoes'),
+    procurarEm('sugestoes')
+  ])
+
+  const encontrada = reclamacao ?? sugestao
 
   if (!encontrada) {
     throw new ApiError(
-      'Não foi encontrada nenhuma ocorrência sua com este código.',
+      'Não foi encontrada nenhuma ocorrência com este código.',
       404
     )
   }

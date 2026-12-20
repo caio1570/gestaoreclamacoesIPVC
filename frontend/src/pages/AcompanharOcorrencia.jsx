@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import {
-  caminhoDetalhe,
-  procurarPorCodigo
-} from '../utils/storage'
+import { procurarPorCodigo } from '../utils/storage'
 
 
 const AcompanharOcorrencia = () => {
@@ -29,9 +26,12 @@ const AcompanharOcorrencia = () => {
     setAProcurar(true)
 
     try {
+      // Confirma que o código existe antes de abrir o detalhe.
       const ocorrencia = await procurarPorCodigo(codigo)
 
-      navigate(caminhoDetalhe(ocorrencia))
+      navigate(
+        `/acompanhar/${encodeURIComponent(ocorrencia.codigoAcompanhamento)}`
+      )
     } catch (erroPedido) {
       setErro(erroPedido.message)
       setAProcurar(false)
