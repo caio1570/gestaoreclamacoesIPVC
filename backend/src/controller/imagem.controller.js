@@ -23,8 +23,13 @@ export const obterImagem = async (req, res) => {
             imagemNome: nome
         };
 
+        // As imagens das anónimas são visíveis a quem tem o código: os nomes são UUID
+        // aleatórios e só são revelados junto com a ocorrência.
         if (!tiposResponsaveis.includes(req.utilizador.tipo)) {
-            filtro.autor = req.utilizador._id;
+            filtro.$or = [
+                { autor: req.utilizador._id },
+                { anonima: true }
+            ];
         }
 
         const ocorrencia =

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { CATEGORIAS, ESCOLAS } from './opcoes.js';
 
 const reclamacaoSchema = new mongoose.Schema({
 
@@ -22,6 +23,7 @@ const reclamacaoSchema = new mongoose.Schema({
 
     categoria: {
         type: String,
+        enum: CATEGORIAS,
         required: true
     },
 
@@ -33,6 +35,7 @@ const reclamacaoSchema = new mongoose.Schema({
 
     escola: {
         type: String,
+        enum: ESCOLAS,
         required: true
     },
 
@@ -49,7 +52,10 @@ const reclamacaoSchema = new mongoose.Schema({
     autor: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
-        required: true
+        // Obrigatório só nas identificadas: as anónimas não guardam o autor.
+        required: function () {
+            return !this.anonima;
+        }
     },
 
     codigoAcompanhamento: {

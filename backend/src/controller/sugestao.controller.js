@@ -79,7 +79,8 @@ export const criarSugestao = async (req, res) => {
             escola,
             anonima: anonimaConvertida,
             imagemNome: req.file ? req.file.filename : null,
-            autor: req.utilizador._id,
+            // Nas anónimas não se guarda o autor: ninguém, nem a administração, sabe quem foi.
+            autor: anonimaConvertida ? undefined : req.utilizador._id,
             codigoAcompanhamento: codigo,
             estado: 'Submetida',
             dataSubmissao: data,
@@ -120,7 +121,8 @@ export const listarSugestoes = async (req, res) => {
             : { autor: req.utilizador._id };
 
         const sugestoes = await Sugestao.find(filtro)
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .populate('autor', 'nome email');
 
         return res.status(200).json({
             sugestoes: sugestoes.map(formatarSugestao)
@@ -145,7 +147,7 @@ export const obterSugestao = async (req, res) => {
             filtro.autor = req.utilizador._id;
         }
 
-        const sugestao = await Sugestao.findOne(filtro);
+        const sugestao = await Sugestao.findOne(filtro).populate('autor', 'nome email');
 
         if (!sugestao) {
             return res.status(404).json({
@@ -163,6 +165,33 @@ export const obterSugestao = async (req, res) => {
                 mensagem: 'ID de sugestão inválido.'
             });
         }
+
+        return res.status(500).json({
+            mensagem: 'Erro ao consultar sugestão.'
+        });
+    }
+};
+
+// Qualquer utilizador com sessão iniciada pode acompanhar uma anónima com o código.
+export const obterSugestaoPorCodigo = async (req, res) => {
+    try {
+        const sugestao = await Sugestao.findOne({
+            anonima: true,
+            codigoAcompanhamento: String(req.params.codigo).trim().toUpperCase()
+        });
+
+        if (!sugestao) {
+            return res.status(404).json({
+                mensagem: 'Não foi encontrada nenhuma ocorrência com este código.'
+            });
+        }
+
+        return res.status(200).json({
+            sugestao: formatarSugestao(sugestao)
+        });
+
+    } catch (erro) {
+        console.error(erro);
 
         return res.status(500).json({
             mensagem: 'Erro ao consultar sugestão.'
@@ -210,6 +239,7 @@ export const atualizarEstadoSugestao = async (req, res) => {
         });
 
         await sugestao.save();
+        await sugestao.populate('autor', 'nome email');
 
         return res.status(200).json({
             mensagem: 'Estado atualizado com sucesso!',
@@ -262,6 +292,7 @@ export const adicionarRespostaSugestao = async (req, res) => {
         });
 
         await sugestao.save();
+        await sugestao.populate('autor', 'nome email');
 
         return res.status(201).json({
             mensagem: 'Resposta adicionada com sucesso!',
