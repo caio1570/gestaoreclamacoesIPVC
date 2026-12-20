@@ -40,7 +40,19 @@ const seed = async () => {
                 email: 'aluno2@ipvc.pt',
                 password,
                 tipo: 'Aluno'
-    }
+            },
+            {
+                nome: 'Professor Teste',
+                email: 'professor@ipvc.pt',
+                password,
+                tipo: 'Professor'
+            },
+            {
+                nome: 'Funcionário Teste',
+                email: 'funcionario@ipvc.pt',
+                password,
+                tipo: 'Funcionário'
+            }
         ];
 
         for (const utilizador of utilizadores) {
