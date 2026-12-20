@@ -1,19 +1,14 @@
 import sharp from 'sharp';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import Imagem from '../models/Imagem.js';
 
 export const validarImagem = async (req, res, next) => {
     if (!req.file) {
         return next();
     }
 
-    const caminhoOriginal = req.file.path;
-    const nomeFinal = path.parse(req.file.filename).name + '.webp';
-    const caminhoFinal = path.join(req.file.destination, nomeFinal);
-    const caminhoTemporario = caminhoFinal + '.tmp';
-
     try {
-        const imagem = sharp(caminhoOriginal, {
+        const imagem = sharp(req.file.buffer, {
             limitInputPixels: 25000000
         });
 
@@ -29,7 +24,7 @@ export const validarImagem = async (req, res, next) => {
             throw new Error('Formato de imagem inválido.');
         }
 
-        await imagem
+        const dados = await imagem
             .rotate()
             .resize({
                 width: 1920,
@@ -40,26 +35,20 @@ export const validarImagem = async (req, res, next) => {
             .webp({
                 quality: 85
             })
-            .toFile(caminhoTemporario);
+            .toBuffer();
 
-        await fs.unlink(caminhoOriginal);
+        const nome = randomUUID() + '.webp';
 
-        await fs.rename(caminhoTemporario, caminhoFinal);
+        await Imagem.create({ nome, dados });
 
-        req.file.filename = nomeFinal;
-        req.file.path = caminhoFinal;
+        req.file.filename = nome;
+        req.file.buffer = dados;
         req.file.mimetype = 'image/webp';
-        req.file.size = (await fs.stat(caminhoFinal)).size;
+        req.file.size = dados.length;
 
         return next();
 
     } catch (erro) {
-        await Promise.allSettled([
-            fs.unlink(caminhoOriginal),
-            fs.unlink(caminhoTemporario),
-            fs.unlink(caminhoFinal)
-        ]);
-
         console.error('Erro ao processar imagem:', erro);
 
         return res.status(400).json({

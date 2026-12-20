@@ -31,7 +31,7 @@ app.use((erro, req, res, next) => {
     if (erro instanceof multer.MulterError) {
         if (erro.code === 'LIMIT_FILE_SIZE') {
             return res.status(413).json({
-                mensagem: 'A imagem não pode ultrapassar 5 MB.'
+                mensagem: 'A imagem não pode ultrapassar 4 MB.'
             });
         }
 
@@ -61,12 +61,13 @@ app.use((erro, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
-const startServer = async () => {
-    await connectDB();
+connectDB();
 
+// No Vercel é ele que recebe os pedidos e os entrega à app exportada.
+if (!process.env.VERCEL) {
     app.listen(PORT, () => {
         console.log(`Servidor iniciado na porta ${PORT}`);
     });
-};
+}
 
-startServer();
+export default app;

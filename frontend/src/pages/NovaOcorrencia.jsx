@@ -290,7 +290,7 @@ const NovaOcorrencia = () => {
         </div>
 
 
-        <label>Imagem (opcional, JPEG, PNG ou WebP até 5 MB)</label>
+        <label>Imagem (opcional, JPEG, PNG ou WebP até 4 MB)</label>
 
         <input
           type="file"

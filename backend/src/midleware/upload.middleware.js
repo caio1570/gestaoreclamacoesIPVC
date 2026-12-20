@@ -1,46 +1,26 @@
 import multer from 'multer';
-import path from 'node:path';
-import fs from 'node:fs';
-import { randomUUID } from 'node:crypto';
 
-const pastaUploads = path.resolve('uploads');
-
-if (!fs.existsSync(pastaUploads)) {
-    fs.mkdirSync(pastaUploads, { recursive: true });
-}
-
-const formatosPermitidos = {
-    'image/jpeg': '.jpg',
-    'image/png': '.png',
-    'image/webp': '.webp'
-};
-
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, pastaUploads);
-    },
-
-    filename: (req, file, cb) => {
-        const extensao = formatosPermitidos[file.mimetype];
-        const nome = randomUUID() + extensao;
-
-        cb(null, nome);
-    }
-});
+const formatosPermitidos = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+];
 
 const fileFilter = (req, file, cb) => {
-    if (formatosPermitidos[file.mimetype]) {
+    if (formatosPermitidos.includes(file.mimetype)) {
         cb(null, true);
     } else {
         cb(new Error('Apenas são permitidas imagens JPEG, PNG e WebP.'));
     }
 };
 
+// A imagem fica em memória; o validarImagem converte-a e guarda-a no MongoDB.
 const upload = multer({
-    storage,
+    storage: multer.memoryStorage(),
     fileFilter,
     limits: {
-        fileSize: 5 * 1024 * 1024,
+        // O Vercel recusa pedidos acima de 4,5 MB.
+        fileSize: 4 * 1024 * 1024,
         files: 1
     }
 });

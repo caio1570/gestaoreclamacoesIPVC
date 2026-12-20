@@ -1,6 +1,6 @@
 import Reclamacao from '../models/Reclamacao.js';
 import { randomBytes } from 'node:crypto';
-import fs from 'node:fs/promises';
+import Imagem from '../models/Imagem.js';
 
 const gerarCodigoAcompanhamento = () => {
     return 'AN-' + randomBytes(12).toString('hex').toUpperCase();
@@ -29,7 +29,7 @@ const formatarReclamacao = (reclamacao) => {
 const eliminarImagem = async (ficheiro) => {
     if (ficheiro) {
         try {
-            await fs.unlink(ficheiro.path);
+            await Imagem.deleteOne({ nome: ficheiro.filename });
         } catch (erro) {
             console.error('Erro ao eliminar imagem:', erro);
         }
