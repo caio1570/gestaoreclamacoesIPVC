@@ -1,7 +1,6 @@
 import Reclamacao from '../models/Reclamacao.js';
 import Sugestao from '../models/Sugestao.js';
-import path from 'node:path';
-import fs from 'node:fs/promises';
+import Imagem from '../models/Imagem.js';
 
 const tiposResponsaveis = [
     'Administrador',
@@ -42,11 +41,9 @@ export const obterImagem = async (req, res) => {
             });
         }
 
-        const caminhoImagem = path.resolve('uploads', nome);
+        const imagem = await Imagem.findOne({ nome });
 
-        try {
-            await fs.access(caminhoImagem);
-        } catch {
+        if (!imagem) {
             return res.status(404).json({
                 mensagem: 'Imagem não encontrada.'
             });
@@ -55,7 +52,7 @@ export const obterImagem = async (req, res) => {
         res.setHeader('Cache-Control', 'private, no-store');
         res.setHeader('X-Content-Type-Options', 'nosniff');
 
-        return res.sendFile(caminhoImagem);
+        return res.type('image/webp').send(imagem.dados);
 
     } catch (erro) {
         console.error(erro);

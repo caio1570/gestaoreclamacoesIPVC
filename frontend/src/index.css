@@ -808,14 +808,13 @@ button {
 
  
 }
- .login-logo {
-    width: 270px;
-    height:200px;
-    left: 30px;
-    top: 800px;
-    position: absolute;
-
-  }
+.login-logo {
+  display: block;
+  width: 150px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 16px;
+}
 
 /* ESTADOS DE PEDIDO */
 

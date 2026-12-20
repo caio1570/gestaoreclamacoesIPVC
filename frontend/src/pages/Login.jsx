@@ -98,6 +98,12 @@ const Login = () => {
 
       <div className="logincard">
 
+        <img
+          src={image}
+          alt="UniPVC – Universidade Politécnica de Viana do Castelo"
+          className="login-logo"
+        />
+
         <h2>Iniciar sessão</h2>
 
         <p className="login-description">
@@ -156,11 +162,7 @@ const Login = () => {
         </form>
 
       </div>
-<img src={image}
-  alt="Logo UniPVC"
-  className="login-logo"
 
-/>
     </div>
   )
 }
